@@ -1,0 +1,9 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Data files are rebuilt by build_dataset.py, so they are not committed.
+# (Remove the processed/ line if the team decides to share the final CSVs.)
+data/interim/
+data/processed/

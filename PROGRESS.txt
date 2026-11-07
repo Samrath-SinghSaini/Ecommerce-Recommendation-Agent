@@ -1,0 +1,155 @@
+AII501 PRODUCT RECOMMENDATION AGENT - PROGRESS vs JIRA TICKET KAN-4
+====================================================================
+Last updated: 2026-11-06
+Scope so far: Phase 1 (Data), Steps 1-7
+Dataset: Amazon Reviews 2023 (McAuley Lab), Electronics
+         https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023
+
+Legend:  [DONE]  complete   [PARTIAL]  partly done   [TODO]  not started
+
+
+PHASE 1: DATA
+-------------
+
+Step 1. Repo                                                    [PARTIAL]
+  Ticket:  Create the GitHub repo. Agree one global random seed and use it
+           in every script.
+  Done:    - Local git repository initialised (nothing committed yet).
+           - SEED = 42 in config.py, used for sampling (Step 5) and the
+             synthetic delivery days (Step 7).
+           - .gitignore (excludes .venv and data files), requirements.txt
+             (pandas, requests, numpy), README.md.
+  Missing: - GitHub repo not created yet and code not pushed
+             (GitHub CLI is not installed; needs a repo URL from the team).
+
+Step 2. Download                                                [DONE]
+  Ticket:  Download the Electronics metadata.
+  Done:    - The 5.25 GB meta_Electronics.jsonl file is streamed from Hugging
+             Face line by line (pipeline/data_source.py), because the
+             review file (22.6 GB) does not fit on the available disk.
+           - 1,610,012 products read; 78,522 listings with "charger" in the
+             title cached to data/interim/charger_candidates.jsonl so the
+             filter can be re-tuned without downloading again.
+  Note:    Raw JSONL files were read directly (the fallback route the ticket
+           mentions), not through load_dataset().
+
+Step 3. Filter to wall USB-C chargers                           [DONE]
+  Ticket:  Keep titles with "charger" + "USB-C"/"PD"/"GaN". Exclude cables,
+           power banks, car and wireless chargers. Eyeball ~50 kept and
+           ~50 dropped titles and tune. Do not drop "cable" outright.
+  Done:    - Rules live in config.py; classify_title() in
+             pipeline/products.py returns keep/drop plus a reason.
+           - Exclusions: car, wireless, power bank, solar, hubs/docks,
+             audio adapters, female adapters, power strips/surge
+             protectors, camera battery chargers, cases, etc.
+           - Cable rule: a title mentioning a cable is only dropped when it
+             has no wall-charger word (wall, block, plug, power adapter...),
+             so "charger with cable" listings are kept.
+           - 3 rounds of eyeballing 50 kept + 50 dropped titles.
+           - Result: 3,472 wall USB-C chargers kept.
+  Known issues:
+           - Dropped samples were always correct; kept samples still contain
+             some non-chargers. Before the final round, 9 of 50 kept titles
+             were wrong; the rate after the final round is not measured yet
+             (to be measured in the Step 9 hand-check).
+           - Judgement calls to confirm with the team/instructor: power
+             strips and multi-outlet wall taps with USB-C are EXCLUDED;
+             laptop USB-C power adapters and travel plug adapters with
+             USB-C are KEPT.
+
+Step 4. Keep usable listings                                    [DONE]
+  Ticket:  Keep listings with a price and at least 20 reviews.
+  Done:    - parse_price() handles numbers, None and text prices.
+           - At least 20 ratings, using the dataset's rating_number field.
+           - Result: 1,258 usable listings.
+  Note:    The dataset has no separate "number of written reviews" field,
+           so rating_number (number of star ratings) is used.
+
+Step 5. Sample                                                  [DONE]
+  Ticket:  Sample 300-500 products with the fixed seed.
+  Done:    400 products sampled with seed 42 -> data/processed/products.csv
+           Price: min $5.00, median $16.99, max $329.00
+           Average rating: 2.8 - 5.0 (mean 4.35)
+           Rating count: 20 - 15,704 (median 92)
+
+Step 6. Join reviews                                            [DONE]
+  Ticket:  Stream the review file once, keep only reviews of sampled
+           products (match on parent_asin). Drop empty and duplicate reviews.
+  Done:    - Streamed all 43,886,944 review lines once (22.6 GB).
+           - 20,676 matching reviews found; 43 empty and 413 duplicate
+             reviews removed -> 20,220 reviews in data/processed/reviews.csv
+           - Fields kept: review_id, parent_asin, rating, text,
+             helpful_vote, verified_purchase.
+           - Reviewer IDs are NOT kept (ticket's privacy consideration).
+           - Every one of the 400 products has at least 1 review;
+             91% of reviews are verified purchases.
+  Known issues:
+           - Reviews per product are uneven: min 1, median 17, max 2,137
+             (many star ratings have no written review). Step 14's
+             smoothing is meant to handle this.
+           - Star ratings are skewed: 13,245 five-star vs 4,045 one-star,
+             with few 2-4 star reviews. This matters for Step 13 training.
+
+Step 7. Synthetic delivery time                                 [DONE]
+  Ticket:  Add a random 1-7 day field with the fixed seed, labelled
+           synthetic everywhere.
+  Done:    - Column delivery_days_synthetic (1-7, seed 42) in products.csv;
+             the name itself marks it as synthetic, and the README says so.
+           - Still to do later: label it as synthetic in the Streamlit app
+             (Step 23) and in the report.
+
+Phase 1 output: cleaned products and reviews files            [DONE]
+  data/processed/products.csv  (400 rows)
+  data/processed/reviews.csv   (20,220 rows)
+
+Phase 1 output: send the instructor the open points           [TODO]
+  A draft list of questions was written to reports/instructor_open_points.md
+  but the reports/ folder has since been deleted. Points to raise:
+    1. Is a synthetic 1-7 day delivery field acceptable?
+    2. Is a 400-product sample OK (1,258 were eligible)?
+    3. Is rating_number acceptable as the "at least 20 reviews" count?
+    4. Category boundary: exclude power strips/wall taps, keep laptop
+       USB-C adapters and travel adapters - agree?
+    5. Step 26: template-only explanations, or may an LLM rephrase them?
+    6. Prices are a 2023 historical snapshot - OK with that caveat?
+  Answers still need to be recorded.
+
+
+CODE STRUCTURE (organised by program flow, not by step)
+-------------------------------------------------------
+  config.py                all settings (seed, URLs, filter rules, sizes)
+  build_dataset.py         entry point; runs the pipeline in order
+  pipeline/data_source.py  stream_lines(): reads remote JSONL line by line
+  pipeline/products.py     Steps 2, 3, 4, 5, 7
+  pipeline/reviews.py      Step 6
+
+  Run:  python build_dataset.py products   (Steps 2-5, 7)
+        python build_dataset.py reviews    (Step 6, slow: ~23 GB stream)
+
+  Note: the reports/ folder was deleted. Running
+  `python build_dataset.py products` recreates the 50 kept / 50 dropped
+  filter samples there.
+
+
+REMAINING WORK FROM THE TICKET
+------------------------------
+  Phase 2 (Steps 8-16)  attribute extraction, hand-check, aspects,
+                        hand-labelling, VADER, trained sentiment model,
+                        aspect scores, Bayesian rating, product documents  [TODO]
+  Phase 3 (Steps 17-24) agent v1, filter, scoring, need match, top 10,
+                        baseline, Streamlit prototype, milestone write-up   [TODO]
+  Phase 4 (Steps 25-28) sentiment evaluation, explanations, embeddings,
+                        personas                                            [TODO]
+  Phase 5 (Steps 29-34) ranking evaluation, blind ratings, NDCG, ablations  [TODO]
+  Phase 6 (Steps 35-36) analysis, report, demo, submission                  [TODO]
+
+  Suggested next priority: start Step 11 (hand-labelling 200 sentences)
+  early, since the ticket flags it as the slowest task. It depends on
+  Step 10 (sentence splitting and aspect tagging).
+
+
+IMMEDIATE ACTION ITEMS FOR THE TEAM
+-----------------------------------
+  [ ] Create the GitHub repo and push the code (Step 1)
+  [ ] Send the instructor the open points above and record answers
+  [ ] Review the category boundary decisions in Step 3
