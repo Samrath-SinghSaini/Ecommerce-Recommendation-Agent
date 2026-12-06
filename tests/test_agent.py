@@ -1,5 +1,5 @@
 """
-Tests for KAN-4 Step 24: the title filter rules, price parsing, and the
+Tests for the charger title filter, price parsing, and the
 agent's hard filter, scoring, ranking and explanations.
 
 The agent tests use a tiny hand-made feature table, so every expected value
@@ -18,7 +18,7 @@ from agent.shopper import ShopperRequest
 from pipeline import products
 
 
-# Phase 1 rules: title filter (Step 3) and price parsing (Step 4)
+# Data-stage rules: charger title filter and price parsing
 
 @pytest.mark.parametrize("title, expected_keep", [
     ("Anker 65W GaN USB C Wall Charger Block", True),
@@ -76,7 +76,7 @@ def make_feature_table():
     return scoring.add_percentile_components(feature_table)
 
 
-# Step 16: weights
+# Weights
 
 def test_weights_sum_to_one_and_ignore_need_without_text():
     weights = ShopperRequest(budget=30, need_text="").normalised_weights()
@@ -100,7 +100,7 @@ def test_wattage_fit_is_off_when_a_minimum_is_set():
     assert ShopperRequest(budget=30).normalised_weights()["wattage_fit"] > 0
 
 
-# Step 17: hard filter
+# Hard filter
 
 def test_budget_and_wattage_filters_count_removals():
     request = ShopperRequest(budget=50, min_watts=45)
@@ -130,7 +130,7 @@ def test_no_warning_when_enough_products_survive():
     assert result.warning is None
 
 
-# Step 18: scoring
+# Scoring
 
 def score(feature_table, request):
     need_similarities = NeedMatcher(feature_table).similarity_scores(request.need_text)
@@ -168,7 +168,7 @@ def test_priorities_change_the_winner():
     assert fastest_first["parent_asin"].iloc[0] == "LAPTOP65"
 
 
-# Steps 20 and 21: ranking
+# Ranking
 
 def test_utility_ties_are_broken_by_rating_then_id():
     tied_products = pd.DataFrame({"parent_asin": ["B", "A", "C"],
@@ -184,7 +184,7 @@ def test_baseline_sorts_by_stars_then_rating_count():
     assert ranked["parent_asin"].tolist() == ["UNKNOWNW", "PRICEY100", "LAPTOP65", "CHEAP20"]
 
 
-# Step 22: explanations
+# Explanations
 
 def test_explanation_numbers_come_from_the_feature_table():
     feature_table = make_feature_table()

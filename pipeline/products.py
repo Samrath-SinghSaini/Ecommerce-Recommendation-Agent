@@ -1,5 +1,5 @@
 """
-products.py builds the product table (KAN-4 Phase 1, Steps 2, 3, 4, 5 and 7).
+products.py builds the product table: the 400 sampled wall USB-C chargers.
 
 How the functions in this file connect, in the order build_dataset.py
 calls them. Each function takes the output of the previous one as input.
@@ -36,7 +36,7 @@ import config
 from pipeline.data_source import stream_lines
 
 
-# Step 2: download the "charger" listings once and cache them locally
+# Download the "charger" listings once and cache them locally
 
 def download_charger_candidates(max_lines=None):
     """
@@ -86,7 +86,7 @@ def load_candidates():
         return [json.loads(raw_line) for raw_line in candidates_input]
 
 
-# Step 3: keep only wall USB-C chargers
+# Keep only wall USB-C chargers
 
 def classify_title(title):
     """
@@ -180,7 +180,7 @@ def filter_wall_usbc_chargers(candidate_products):
     return kept_products
 
 
-# Step 4: keep listings that have a price and enough ratings
+# Keep listings that have a price and enough ratings
 
 def parse_price(raw_price):
     """
@@ -212,8 +212,8 @@ def keep_usable_listings(charger_products):
     and convert them into a tidy pandas DataFrame.
 
     Note: the dataset gives `rating_number` (how many star ratings the
-    listing has). We use it as the "number of reviews" from the ticket.
-    The instructor confirmed this is fine.
+    listing has). We use it as the "number of reviews" in the "at least
+    20 reviews" rule; the instructor confirmed this is fine.
 
     Input:  list of product dicts (from filter_wall_usbc_chargers()).
     Output: DataFrame, one row per product, only the columns we need.
@@ -249,7 +249,7 @@ def keep_usable_listings(charger_products):
     return usable_table
 
 
-# Step 5: random sample with the fixed seed
+# Random sample with the fixed seed
 
 def sample_products(usable_table):
     """
@@ -267,7 +267,7 @@ def sample_products(usable_table):
     return sampled_table
 
 
-# Step 7: synthetic delivery time
+# Synthetic delivery time
 
 def add_synthetic_delivery_days(product_table):
     """

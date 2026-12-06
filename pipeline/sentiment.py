@@ -1,7 +1,7 @@
 """
 sentiment.py scores the sentiment of every aspect-tagged sentence with the
 pretrained VADER model, then checks VADER against the review star ratings
-(KAN-4 Steps 11 and 12).
+as a sanity check.
 
 How the functions in this file connect:
 
@@ -14,7 +14,7 @@ How the functions in this file connect:
         neutral from the compound score.
 
     check_against_star_ratings(sentence_table)
-        Step 12. Treats the review's star rating as a weak label
+        Treats the review's star rating as a weak label
         (4-5 stars positive, 1-2 stars negative) and reports how often VADER
         agrees, as accuracy and macro-F1.
 
@@ -29,7 +29,7 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 import config
 
 
-# Step 11: VADER sentiment
+# VADER sentiment
 
 def build_sentiment_analyser():
     """Return a VADER analyser that also knows our charger words."""
@@ -69,11 +69,11 @@ def score_sentences(sentence_table):
     sentence_table["sentiment"] = sentence_table["vader_compound"].apply(label_from_compound_score)
 
     label_counts = sentence_table["sentiment"].value_counts().to_dict()
-    print(f"  Step 11: VADER labels {label_counts}")
+    print(f"  Sentiment: VADER labels {label_counts}")
     return sentence_table
 
 
-# Step 12: weak-label sanity check
+# Weak-label sanity check
 
 def star_rating_to_weak_label(star_rating):
     """Map a review's star rating to a weak sentiment label, or None for
@@ -133,7 +133,7 @@ def check_against_star_ratings(sentence_table):
     left_out_count = len(sentence_table) - len(check_table)
 
     report_lines = [
-        "Step 12: VADER sentence labels compared with review star ratings (weak labels)",
+        "Sentiment check: VADER sentence labels compared with review star ratings (weak labels)",
         "",
         "Weak label: 4-5 star review = positive, 1-2 star review = negative.",
         f"3-star sentences left out: {left_out_count:,}",
@@ -164,7 +164,7 @@ def check_against_star_ratings(sentence_table):
                          "aspects", "sentence"]].to_csv(config.SENTIMENT_DISAGREEMENTS_FILE,
                                                         index=False)
 
-    print(f"  Step 12: accuracy {accuracy_all:.3f}, macro-F1 {macro_f1_all:.3f} (all); "
+    print(f"  Sentiment check: accuracy {accuracy_all:.3f}, macro-F1 {macro_f1_all:.3f} (all); "
           f"accuracy {accuracy_opinion:.3f}, macro-F1 {macro_f1_opinion:.3f} (opinion only)")
     print(f"           details in {config.SENTIMENT_CHECK_FILE.name}")
     return {"accuracy_all": accuracy_all, "macro_f1_all": macro_f1_all,

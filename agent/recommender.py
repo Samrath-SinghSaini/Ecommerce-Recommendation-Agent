@@ -6,12 +6,12 @@ app and the evaluation need:
     result = recommender.recommend(request)     answer one ShopperRequest
 
 What recommend() does, in order:
-    1. hard_filter.apply_hard_filters()     Step 17
-    2. need_match.similarity_scores()       Step 19
-    3. scoring.score_products()             Step 18
-    4. ranking.rank_by_utility()            Step 20 (the agent)
-    5. ranking.rank_by_star_rating()        Step 21 (the baseline)
-    6. explanations.explain_pick()          Step 22, for every agent pick
+    1. hard_filter.apply_hard_filters()     hard filter
+    2. need_match.similarity_scores()       need matching
+    3. scoring.score_products()             scoring
+    4. ranking.rank_by_utility()            ranking (the agent)
+    5. ranking.rank_by_star_rating()        baseline (the baseline)
+    6. explanations.explain_pick()          explanations, for every agent pick
 """
 
 from dataclasses import dataclass
@@ -47,7 +47,7 @@ class Recommender:
 
     @classmethod
     def from_files(cls):
-        """Load features.csv and review_sentences.csv built by Phase 2."""
+        """Load features.csv and review_sentences.csv, built by build_features.py."""
         feature_table = pd.read_csv(config.FEATURES_FILE)
         # keep_default_na=False stops sentences such as "NA" becoming empty.
         sentence_table = pd.read_csv(config.REVIEW_SENTENCES_FILE, keep_default_na=False)
@@ -61,19 +61,19 @@ class Recommender:
         top_n = max(1, min(request.top_n, config.MAX_TOP_N))
         weights = request.normalised_weights()
 
-        # Step 17: hard constraints.
+        # Hard constraints.
         filter_result = hard_filter.apply_hard_filters(self.feature_table, request)
         candidate_products = filter_result.surviving_products
 
-        # Steps 18 to 20: score and rank the products that are left.
+        # Score and rank the products that are left.
         need_similarities = self.need_matcher.similarity_scores(request.need_text)
         scored_products = scoring.score_products(candidate_products, request, need_similarities)
         agent_picks = ranking.rank_by_utility(scored_products, top_n)
 
-        # Step 21: the baseline sees exactly the same filtered products.
+        # The baseline sees exactly the same filtered products.
         baseline_picks = ranking.rank_by_star_rating(scored_products, top_n)
 
-        # Step 22: one explanation per agent pick.
+        # One explanation per agent pick.
         pick_explanations = {
             product["parent_asin"]: explanations.explain_pick(
                 product, request, weights, self.sentence_table, self.need_matcher,

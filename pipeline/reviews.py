@@ -1,5 +1,5 @@
 """
-reviews.py collects the reviews of our sampled products (KAN-4 Step 6).
+reviews.py collects the reviews of our sampled products.
 
 How the functions in this file connect:
 
@@ -52,7 +52,7 @@ def read_parent_asin(line):
 
 def collect_reviews(product_ids, max_lines=None):
     """
-    Step 6 (part 1). Stream the whole review file once and keep only reviews
+    Stream the whole review file once and keep only reviews
     whose parent_asin is in `product_ids`.
 
     Input : product_ids - a set of parent_asin strings (from products.csv).
@@ -60,7 +60,7 @@ def collect_reviews(product_ids, max_lines=None):
     Output: list of review dicts with only the fields we need.
 
     Privacy: we deliberately do NOT keep user_id or any other reviewer
-    information (see the "Privacy" section of the ticket).
+    information, so no reviewer can be identified from our files.
     """
     matching_reviews = []
     for raw_line in stream_lines(config.REVIEWS_URL, max_lines=max_lines):
@@ -78,14 +78,14 @@ def collect_reviews(product_ids, max_lines=None):
             "verified_purchase": review.get("verified_purchase", False),
         })
 
-    print(f"  Step 6: found {len(matching_reviews):,} reviews for our "
+    print(f"  Reviews: found {len(matching_reviews):,} reviews for our "
           f"{len(product_ids):,} products")
     return matching_reviews
 
 
 def clean_reviews(collected_reviews):
     """
-    Step 6 (part 2). Turn the collected reviews into a clean DataFrame.
+    Turn the collected reviews into a clean DataFrame.
 
     - Replace HTML line breaks ("<br />") that appear in the text with spaces.
     - Drop reviews with empty text.

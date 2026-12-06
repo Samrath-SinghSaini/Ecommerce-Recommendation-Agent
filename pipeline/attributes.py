@@ -1,6 +1,6 @@
 """
 attributes.py reads product specifications out of the listing text
-(KAN-4 Steps 8 and 9).
+and saves a small sheet for checking the charger filter by hand.
 
 How the functions in this file connect:
 
@@ -16,7 +16,7 @@ How the functions in this file connect:
         Reports the share of products where each attribute was found.
 
     write_filter_spot_check(product_table)
-        Optional Step 9: saves 20 sampled titles for a person to check.
+        Optional: saves 20 sampled titles for a person to check.
 
 build_features.py calls add_attributes(), then the two reporting functions.
 """
@@ -45,7 +45,7 @@ CABLE_AFTER_WATTAGE_PATTERN = re.compile(r"^\s?(?:usb[\s-]?c\s|type[\s-]?c\s|pd\
 GAN_PATTERN = re.compile(r"\bgan\b|\bgan(?:fast|\d|ii|iii)\b")
 
 
-# Step 8: the two extraction functions
+# The two extraction functions
 
 def extract_wattage(text):
     """
@@ -86,7 +86,7 @@ def mentions_gan(text):
     return True if GAN_PATTERN.search(text.lower()) else None
 
 
-# Step 8: apply the extraction to every product
+# Apply the extraction to every product
 
 def find_attribute(extractor, title, features):
     """
@@ -138,7 +138,8 @@ def measure_attribute_coverage(product_table):
     Work out the share of products where each attribute was found, save it
     to config.ATTRIBUTE_COVERAGE_FILE and print it.
 
-    KAN-4 reports attribute extraction by coverage instead of a hand-check.
+    Coverage is reported instead of accuracy, because measuring accuracy
+    would need a hand-labelled set, which was out of scope.
     """
     product_count = len(product_table)
     coverage_rows = []
@@ -156,7 +157,7 @@ def measure_attribute_coverage(product_table):
     # Also show where the wattage values came from.
     wattage_source_counts = product_table["wattage_source"].value_counts().to_dict()
 
-    print("  Step 8: attribute coverage")
+    print("  Attributes: coverage")
     for row in coverage_rows:
         print(f"    {row['attribute']:<15} {row['products_found']:>4} of "
               f"{row['products_total']} ({row['coverage']:.0%})")
@@ -164,7 +165,7 @@ def measure_attribute_coverage(product_table):
     return coverage_table
 
 
-# Step 9 (optional): filter spot check
+# Filter spot check
 
 def write_filter_spot_check(product_table):
     """
@@ -176,7 +177,7 @@ def write_filter_spot_check(product_table):
     """
     # Do not overwrite answers a team member has already typed in.
     if config.SPOT_CHECK_FILE.exists():
-        print(f"  Step 9: {config.SPOT_CHECK_FILE.name} already exists, left unchanged")
+        print(f"  Filter spot check: {config.SPOT_CHECK_FILE.name} already exists, left unchanged")
         return
 
     spot_check_table = product_table.sample(n=config.SPOT_CHECK_SIZE,
@@ -186,5 +187,5 @@ def write_filter_spot_check(product_table):
 
     config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     spot_check_table.to_csv(config.SPOT_CHECK_FILE, index=False)
-    print(f"  Step 9: {config.SPOT_CHECK_SIZE} titles saved to {config.SPOT_CHECK_FILE.name} "
+    print(f"  Filter spot check: {config.SPOT_CHECK_SIZE} titles saved to {config.SPOT_CHECK_FILE.name} "
           "for a person to mark yes or no")

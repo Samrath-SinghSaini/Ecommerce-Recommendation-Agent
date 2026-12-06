@@ -1,16 +1,16 @@
 """
 features.py turns the scored sentences and the product table into the final
-feature table, one row per product (KAN-4 Steps 13, 14 and 15).
+feature table, one row per product.
 
 How the functions in this file connect:
 
     add_aspect_scores(product_table, sentence_table)
-        Step 13. For every product and aspect, counts positive, negative and
+        For every product and aspect, counts positive, negative and
         neutral sentences from verified-purchase reviews and computes a
         smoothed positive share.
 
     add_bayesian_rating(product_table)
-        Step 14. Pulls the average rating of thinly rated products toward
+        Pulls the average rating of thinly rated products toward
         the overall average.
 
     add_review_counts(product_table, review_table)
@@ -18,11 +18,11 @@ How the functions in this file connect:
         about thin evidence.
 
     add_product_documents(product_table)
-        Step 15. Joins title, features and description into one text per
-        product for the TF-IDF need matching in Phase 3.
+        Joins title, features and description into one text per
+        product for the agent's TF-IDF need matching.
 
 build_features.py calls these in order and saves the result to
-config.FEATURES_FILE, which every Phase 3 step reads.
+config.FEATURES_FILE, which the agent reads for every request.
 """
 
 import pandas as pd
@@ -34,7 +34,7 @@ ASPECT_NAMES = list(config.ASPECT_KEYWORDS)
 SENTIMENT_LABELS = ["positive", "negative", "neutral"]
 
 
-# Step 13: smoothed aspect scores
+# Smoothed aspect scores
 
 def count_aspect_sentiment(sentence_table):
     """
@@ -85,7 +85,7 @@ def add_aspect_scores(product_table, sentence_table):
                                         left_on="parent_asin", right_index=True)
 
     prior_strength = config.ASPECT_PRIOR_STRENGTH
-    print(f"  Step 13: aspect scores (verified reviews, prior strength {prior_strength})")
+    print(f"  Aspect scores: verified reviews only, prior strength {prior_strength}")
 
     for aspect in ASPECT_NAMES:
         positive_column = f"{aspect}_positive"
@@ -117,7 +117,7 @@ def add_aspect_scores(product_table, sentence_table):
     return product_table
 
 
-# Step 14: Bayesian rating
+# Bayesian rating
 
 def add_bayesian_rating(product_table):
     """
@@ -144,8 +144,8 @@ def add_bayesian_rating(product_table):
         / (product_table["rating_count"] + prior_strength)
     ).round(4)
 
-    print(f"  Step 14: Bayesian rating (overall average {overall_average:.2f}, "
-          f"prior strength {prior_strength}); range "
+    print(f"  Bayesian rating: overall average {overall_average:.2f}, "
+          f"prior strength {prior_strength}, range "
           f"{product_table['bayesian_rating'].min():.2f} to {product_table['bayesian_rating'].max():.2f}")
     return product_table
 
@@ -165,16 +165,16 @@ def add_review_counts(product_table, review_table):
     return product_table
 
 
-# Step 15: one text document per product
+# One text document per product
 
 def add_product_documents(product_table):
     """
     Add the column product_document: the title, feature bullets and
-    description joined into one text, for TF-IDF need matching (Step 19).
+    description joined into one text, for TF-IDF need matching (agent/need_match.py).
     """
     product_table = product_table.copy()
     title_text = product_table["title"].fillna("")
-    # Feature bullets were joined with " | " in Phase 1; turn them into sentences.
+    # Feature bullets were joined with " | " by products.py; turn them into sentences.
     features_text = product_table["features"].fillna("").str.replace(" | ", ". ", regex=False)
     description_text = product_table["description"].fillna("")
 
@@ -182,5 +182,5 @@ def add_product_documents(product_table):
                                          + description_text).str.strip(". ")
 
     median_words = product_table["product_document"].str.split().str.len().median()
-    print(f"  Step 15: product documents built (median {median_words:.0f} words)")
+    print(f"  Product documents: built (median {median_words:.0f} words)")
     return product_table

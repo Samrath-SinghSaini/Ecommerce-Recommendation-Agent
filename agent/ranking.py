@@ -1,5 +1,5 @@
 """
-ranking.py turns scores into ordered lists (KAN-4 Steps 20 and 21).
+ranking.py turns scores into ordered lists.
 
     rank_by_utility()       the agent's top picks: highest utility first,
                             ties broken by Bayesian rating, then product id

@@ -1,6 +1,6 @@
 """
 need_match.py measures how well each product's text matches the shopper's
-free-text need, using TF-IDF and cosine similarity (KAN-4 Step 19).
+free-text need, using TF-IDF and cosine similarity.
 
 How it works, in plain words:
     TF-IDF turns every text into a list of word weights. A word gets a high

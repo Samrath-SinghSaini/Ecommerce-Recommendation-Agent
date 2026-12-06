@@ -1,5 +1,5 @@
 """
-Small tests for the Phase 2 rules: wattage and attribute extraction, aspect
+Small tests for the review-mining rules: wattage and attribute extraction, aspect
 tagging, VADER labelling and the two smoothing formulas.
 
 Run them with:  python -m pytest
@@ -11,7 +11,7 @@ import config
 from pipeline import attributes, features, sentences, sentiment
 
 
-# Step 8: attribute extraction
+# Attribute extraction
 
 def test_wattage_takes_the_highest_charger_output():
     assert attributes.extract_wattage("PWR+ USB-C 65W 45W 30W Laptop Charger") == 65
@@ -40,7 +40,7 @@ def test_attribute_falls_back_from_title_to_features():
     assert (value, source) == (45, "features")
 
 
-# Step 10: aspect tagging
+# Aspect tagging
 
 def test_sentence_can_carry_several_aspects():
     assert sentences.tag_aspects("Charges fast but gets really hot") == ["speed", "heat_safety"]
@@ -50,7 +50,7 @@ def test_sentence_without_aspect_words_is_untagged():
     assert sentences.tag_aspects("Arrived on Tuesday in a box") == []
 
 
-# Step 11: VADER with charger words
+# VADER with charger words
 
 def test_charger_words_are_negative():
     analyser = sentiment.build_sentiment_analyser()
@@ -64,7 +64,7 @@ def test_star_ratings_map_to_weak_labels():
     assert sentiment.star_rating_to_weak_label(3) is None
 
 
-# Steps 13 and 14: smoothing
+# Smoothing
 
 def make_sentence_rows(parent_asin, positive_count, negative_count):
     """Build fake verified 'speed' sentences for one product."""

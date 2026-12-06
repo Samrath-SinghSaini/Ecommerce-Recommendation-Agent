@@ -1,6 +1,6 @@
 """
 comparison.py compares the agent's top 5 with the rating-sort top 5 for every
-persona (KAN-4 Step 26).
+persona.
 
 How the functions in this file connect:
 
@@ -19,7 +19,7 @@ How the functions in this file connect:
         and the long table of every pick for the report.
 
 A note on fairness, to repeat in the report:
-    The KAN-4 success criterion compares the lists on the smoothed priority
+    The project's success criterion compares the lists on the smoothed priority
     aspect scores. The agent ranks with those same scores, so it is expected
     to come out ahead on that measure. That is why the raw positive share and
     the number of opinions per pick are reported next to it: they show
@@ -120,7 +120,7 @@ def compare_persona(recommender, persona):
     shared_ids = set(result.agent_picks["parent_asin"]) & set(result.baseline_picks["parent_asin"])
     comparison_row["overlap"] = len(shared_ids)
 
-    # The KAN-4 criterion: a higher priority score while respecting the filters.
+    # The success criterion: a higher priority score while respecting the filters.
     # Expected for the agent by design (see the note at the top of this file).
     comparison_row["agent_higher_priority_score"] = bool(
         comparison_row["agent_mean_priority_score"] > comparison_row["baseline_mean_priority_score"]

@@ -1,5 +1,5 @@
 """
-shopper.py describes what a shopper asks for (KAN-4 Step 16).
+shopper.py describes what a shopper asks for.
 
 A ShopperRequest holds the hard constraints (budget, minimum wattage,
 maximum delivery days), a priority from 0 to 5 for every score component,

@@ -1,5 +1,5 @@
 """
-explanations.py writes a plain-language reason for every pick (KAN-4 Step 22).
+explanations.py writes a plain-language reason for every pick.
 
 The explanation is built from templates, not generated freely, so every
 number in it traces back to the feature table or the review sentences:

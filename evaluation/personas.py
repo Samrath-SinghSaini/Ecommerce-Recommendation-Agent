@@ -1,11 +1,11 @@
 """
-personas.py defines the shopper personas used for evaluation and in the demo
-(KAN-4 Step 25).
+personas.py defines the shopper personas used for the evaluation and in
+the demo app.
 
 Each persona is a realistic shopper with hard constraints, a 0 to 5 priority
 for every score component, a free-text need, and the review aspects they care
 about most ("priority_aspects"). The comparison judges both rankings on those
-priority aspects, which is the KAN-4 success criterion.
+priority aspects, which is the project's success criterion.
 
 Priorities not listed for a persona keep the defaults from config.py.
 """

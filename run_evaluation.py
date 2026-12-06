@@ -1,6 +1,6 @@
 """
-run_evaluation.py runs Phase 4: every persona through the agent and the
-rating-sort baseline, then writes the comparison (KAN-4 Steps 25 and 26).
+run_evaluation.py runs the evaluation: every persona through the agent
+and the rating-sort baseline, then writes the comparison.
 
     python run_evaluation.py
 
@@ -69,7 +69,7 @@ def format_summary(comparison_table, pick_table):
 
 
 def run_evaluation():
-    print("\n=== Persona evaluation (Phase 4) ===")
+    print("\n=== Persona evaluation ===")
     recommender = Recommender.from_files()
     comparison_table, pick_table = compare_all_personas(recommender, PERSONAS)
 

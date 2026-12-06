@@ -1,5 +1,5 @@
 """
-Tests for KAN-4 Phase 4: personas, the per-list measurements, the persona
+Tests for the evaluation: personas, the per-list measurements, the persona
 comparison and the blind rating sheet.
 
 Run them with:  python -m pytest
@@ -11,7 +11,7 @@ import config
 from agent.recommender import Recommender
 from evaluation import comparison
 from evaluation.personas import PERSONAS, Persona
-from test_phase3 import make_feature_table
+from test_agent import make_feature_table
 
 
 def make_persona(**changes):
@@ -31,7 +31,7 @@ def make_recommender():
     return Recommender(feature_table, pd.DataFrame(columns=sentence_columns))
 
 
-# Step 25: personas
+# Personas
 
 def test_personas_are_complete_and_valid():
     assert 4 <= len(PERSONAS) <= 6
@@ -48,7 +48,7 @@ def test_persona_keeps_default_priorities_it_does_not_change():
     assert request.priorities["size"] == config.DEFAULT_PRIORITIES["size"]
 
 
-# Step 26: measurements
+# Measurements
 
 def test_filter_check_catches_a_pick_over_budget():
     picks = make_feature_table()          # PRICEY100 costs $60

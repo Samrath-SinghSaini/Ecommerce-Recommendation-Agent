@@ -36,7 +36,7 @@ HF_BASE_URL = "https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/r
 PRODUCTS_URL = f"{HF_BASE_URL}/meta_categories/meta_Electronics.jsonl"
 REVIEWS_URL = f"{HF_BASE_URL}/review_categories/Electronics.jsonl"
 
-# Step 3: rules for "is this a wall USB-C charger?"
+# Rules for "is this a wall USB-C charger?"
 # All matching is done on the lower-cased title.
 # The title must contain this word...
 REQUIRED_WORD = "charger"
@@ -98,16 +98,16 @@ STRONG_WALL_WORDS = ["wall", "block", "brick", "plug", "power adapter", "ac adap
 
 # keeping usable listings and sampling
 MIN_RATINGS = 20      # listing needs at least this many ratings
-SAMPLE_SIZE = 400     # ticket asks for 300-500 products
+SAMPLE_SIZE = 400     # the plan allowed 300-500; 400 keeps review mining quick
 
-# Step 7: synthetic delivery time (NOT real data - for the filter demo only)
+# Synthetic delivery time (NOT real data - for the filter demo only)
 DELIVERY_MIN_DAYS = 1
 DELIVERY_MAX_DAYS = 7
 
 
-# Phase 2 settings: feature extraction and review mining (KAN-4 Steps 8 to 15)
+# Review-mining settings: attribute extraction, aspects, sentiment, smoothing
 
-# Phase 2 output files
+# Review-mining output files
 REVIEW_SENTENCES_FILE = PROCESSED_DIR / "review_sentences.csv"   # tagged sentences + sentiment
 FEATURES_FILE = PROCESSED_DIR / "features.csv"                   # one row per product
 ATTRIBUTE_COVERAGE_FILE = REPORTS_DIR / "attribute_coverage.csv"
@@ -116,20 +116,20 @@ SENTIMENT_CHECK_FILE = REPORTS_DIR / "sentiment_weak_label_check.txt"
 SENTIMENT_DISAGREEMENTS_FILE = REPORTS_DIR / "sentiment_disagreements_sample.csv"
 ASPECT_SUMMARY_FILE = REPORTS_DIR / "aspect_summary.csv"
 
-# Step 8: wattage extraction
+# Wattage extraction
 # Wattages outside this range are treated as mistakes (for example a model
 # number such as "1000W" in a product code), so they are ignored.
 MIN_PLAUSIBLE_WATTS = 5
 MAX_PLAUSIBLE_WATTS = 300
 
-# Step 9: how many sampled titles the optional filter spot check shows.
+# How many sampled titles the optional filter spot check shows.
 SPOT_CHECK_SIZE = 20
 
-# Step 10: aspect keyword lists
+# Aspect keyword lists
 # A review sentence is tagged with an aspect when it matches any of the
 # aspect's regular expressions (on the lower-cased sentence). One sentence
 # can carry several aspects. To move the project to another product
-# category, these lists (and the Step 3 filter rules) are what you change.
+# category, these lists (and the charger filter rules above) are what you change.
 ASPECT_KEYWORDS = {
     "speed": [
         r"\bfast\w*", r"\bquick\w*", r"\brapid\w*", r"\bspeed\w*", r"\bslow\w*",
@@ -161,7 +161,7 @@ ASPECT_KEYWORDS = {
     ],
 }
 
-# Step 11: VADER sentiment
+# VADER sentiment
 # VADER calls a sentence positive when its compound score is at least
 # +0.05, negative at -0.05 or below, and neutral in between.
 VADER_POSITIVE_THRESHOLD = 0.05
@@ -181,19 +181,19 @@ VADER_LEXICON_ADDITIONS = {
     "flimsy": -1.5, "sturdy": 1.5, "compact": 1.0, "bulky": -1.0,
 }
 
-# Step 12: star ratings used as weak sentiment labels.
+# Star ratings used as weak sentiment labels.
 # 3-star reviews are mixed, so their sentences are left out of the check.
 POSITIVE_STAR_RATINGS = [4, 5]
 NEGATIVE_STAR_RATINGS = [1, 2]
 DISAGREEMENT_SAMPLE_SIZE = 30
 
-# Step 13: aspect score smoothing.
+# Aspect score smoothing.
 # A product's aspect score is pulled toward the average of all products as if
 # it had this many extra opinions at the average rate. With few mentions the
 # average dominates; with many, the product's own reviews dominate.
 ASPECT_PRIOR_STRENGTH = 5
 
-# Step 14: Bayesian rating smoothing.
+# Bayesian rating smoothing.
 # Every product is treated as if it had this many extra ratings at the
 # average rating of all products. Our minimum is 20 ratings and the median
 # is 92, so 50 pulls thin listings down noticeably without flattening
@@ -201,9 +201,9 @@ ASPECT_PRIOR_STRENGTH = 5
 RATING_PRIOR_STRENGTH = 50
 
 
-# Phase 3 settings: the agent and the demo app (KAN-4 Steps 16 to 24)
+# Agent settings: shopper input, scoring, explanations and the demo app
 
-# Step 16: shopper input defaults.
+# Shopper input defaults.
 # Every score component has a priority from 0 (ignore) to 5 (very important).
 # The agent divides the priorities by their total, so the weights sum to 1.
 PRIORITY_MIN = 0
@@ -235,21 +235,21 @@ COMPONENT_DISPLAY_NAMES = {
     "compatibility": "compatibility",
 }
 
-# Step 17: the agent warns the shopper when fewer products than this pass.
+# The agent warns the shopper when fewer products than this pass.
 MIN_SURVIVORS = 5
 
-# Step 18: wattage fit.
+# Wattage fit.
 # Wattage fit = min(1, wattage / reference). The reference is the shopper's
 # minimum wattage, or this value when no minimum is set (30 W charges phones
 # and tablets at full speed). Products with unknown wattage get a neutral fit.
 DEFAULT_REFERENCE_WATTS = 30
 UNKNOWN_WATTAGE_FIT = 0.5
 
-# Step 19: TF-IDF need matching. Words must appear in at least this many
+# TF-IDF need matching. Words must appear in at least this many
 # product documents, which drops one-off model numbers.
 TFIDF_MIN_DOCUMENT_COUNT = 2
 
-# Step 22: explanation rules.
+# Explanation rules.
 MIN_OPINIONS_FOR_CLAIM = 5        # fewer opinions than this are flagged as "few"
 CAUTION_NEGATIVE_SHARE = 0.25     # never warn below this negative share
 CAUTION_MARGIN = 0.10             # warn only when this much worse than the typical charger
@@ -259,7 +259,7 @@ FEW_REVIEWS_THRESHOLD = 10        # flag products with fewer written reviews
 MAX_EVIDENCE_SENTENCE_LENGTH = 220
 
 
-# Phase 4 settings: evaluation (KAN-4 Steps 25 and 26)
+# Evaluation settings: where the persona comparison is written
 PERSONA_COMPARISON_FILE = REPORTS_DIR / "persona_comparison.csv"      # one row per persona
 PERSONA_PICKS_FILE = REPORTS_DIR / "persona_top5_lists.csv"           # every pick of both lists
 PERSONA_SUMMARY_FILE = REPORTS_DIR / "persona_comparison.md"          # readable summary

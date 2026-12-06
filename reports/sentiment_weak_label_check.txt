@@ -1,4 +1,4 @@
-Step 12: VADER sentence labels compared with review star ratings (weak labels)
+Sentiment check: VADER sentence labels compared with review star ratings (weak labels)
 
 Weak label: 4-5 star review = positive, 1-2 star review = negative.
 3-star sentences left out: 800

@@ -1,13 +1,13 @@
-# Phase 1: data pipeline
+# Data stage: streaming and tables
 pandas
 requests
 numpy
 
-# Phase 2: review mining (sentence splitting, sentiment, TF-IDF, metrics)
+# Review mining and the agent: sentence splitting, sentiment, TF-IDF, metrics
 nltk
 vaderSentiment
 scikit-learn
 
-# Phase 3: demo app and tests
+# Demo app and tests
 streamlit
 pytest

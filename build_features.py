@@ -1,8 +1,8 @@
 """
-build_features.py runs Phase 2: feature extraction and review mining
-(KAN-4 Steps 8 to 15).
+build_features.py runs the review-mining stage: it extracts product
+attributes and turns the reviews into per-product aspect scores.
 
-It reads the two Phase 1 files (products.csv and reviews.csv) and writes:
+It reads the two data-stage files (products.csv and reviews.csv) and writes:
 
     data/processed/review_sentences.csv  every aspect-tagged review sentence
                                          with its VADER score and label
@@ -17,15 +17,15 @@ the VADER check and the optional filter spot-check sheet).
 
 Flow:
 
-    attributes.add_attributes()               Step 8
-    attributes.measure_attribute_coverage()   Step 8 report
-    attributes.write_filter_spot_check()      Step 9 (optional)
-    sentences.split_and_tag_reviews()         Step 10
-    sentiment.score_sentences()               Step 11
-    sentiment.check_against_star_ratings()    Step 12
-    features.add_aspect_scores()              Step 13
-    features.add_bayesian_rating()            Step 14
-    features.add_product_documents()          Step 15
+    attributes.add_attributes()               attributes
+    attributes.measure_attribute_coverage()   attributes report
+    attributes.write_filter_spot_check()      filter spot check (optional)
+    sentences.split_and_tag_reviews()         aspect tagging
+    sentiment.score_sentences()               sentiment
+    sentiment.check_against_star_ratings()    sentiment check
+    features.add_aspect_scores()              aspect scores
+    features.add_bayesian_rating()            Bayesian rating
+    features.add_product_documents()          product documents
     then saves features.csv
 """
 
@@ -38,10 +38,10 @@ from pipeline import attributes, features, sentences, sentiment
 
 
 def build_features():
-    """Build review_sentences.csv and features.csv from the Phase 1 files."""
-    print("\n=== Building features (Phase 2) ===")
+    """Build review_sentences.csv and features.csv from products.csv and reviews.csv."""
+    print("\n=== Building features (review mining) ===")
 
-    # Phase 2 needs both Phase 1 outputs.
+    # This stage needs both outputs of build_dataset.py.
     for required_file in (config.PRODUCTS_FILE, config.REVIEWS_FILE):
         if not required_file.exists():
             sys.exit(f"{required_file.name} not found: run `python build_dataset.py` first.")
@@ -49,12 +49,12 @@ def build_features():
     product_table = pd.read_csv(config.PRODUCTS_FILE)
     review_table = pd.read_csv(config.REVIEWS_FILE)
 
-    # Steps 8 and 9: specifications from the listing text.
+    # Specifications from the listing text.
     product_table = attributes.add_attributes(product_table)
     attributes.measure_attribute_coverage(product_table)
     attributes.write_filter_spot_check(product_table)
 
-    # Steps 10 to 12: review sentences, aspects and sentiment.
+    # Review sentences, aspects and sentiment.
     sentence_table = sentences.split_and_tag_reviews(review_table)
     sentences.summarise_aspects(sentence_table)
     sentence_table = sentiment.score_sentences(sentence_table)
@@ -63,7 +63,7 @@ def build_features():
     sentence_table.to_csv(config.REVIEW_SENTENCES_FILE, index=False)
     print(f"  Saved {len(sentence_table):,} sentences to {config.REVIEW_SENTENCES_FILE}")
 
-    # Steps 13 to 15: one row of features per product.
+    # One row of features per product.
     product_table = features.add_aspect_scores(product_table, sentence_table)
     product_table = features.add_bayesian_rating(product_table)
     product_table = features.add_review_counts(product_table, review_table)

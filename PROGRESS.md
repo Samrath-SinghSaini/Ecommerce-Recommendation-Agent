@@ -1,7 +1,7 @@
 # Progress Report – Product Recommendation Agent
 
 **Last updated:** 2026-12-05
-**Scope so far:** Phase 1 (Data), Steps 1–7; Phase 2 (Features), Steps 8–15; Phase 3 (Agent and demo), Steps 16–24; Phase 4 (Evaluation), Steps 25–26. Step numbers follow the revised Jira ticket KAN-4 (after the milestone scope cut).
+**Scope so far:** Phase 1 (Data), Steps 1–7; Phase 2 (Features), Steps 8–15; Phase 3 (Agent and demo), Steps 16–24; Phase 4 (Evaluation), Steps 25–26. Step numbers follow the team's project plan, as revised after the instructor's milestone feedback (see "Remaining work" for what was cut).
 **Dataset:** [Amazon Reviews 2023 (McAuley Lab), Electronics](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023)
 
 **Legend:** ✅ Done · 🟡 Partial · ⬜ To do
@@ -257,7 +257,7 @@ Same hard filters for both methods; top 5 each. Priority score = mean smoothed a
 - **Evidence, not just averages.** For the parent, student and office personas, the rating-sort list has a *higher raw* positive share (about 80%), but on about 1 opinion per product; the agent's picks have 12 to 30. The smoothed score discounts that thin evidence, which is the reason it exists. The rating-sort lists are led by products with few ratings (median 25–68 vs 78–903 for the agent).
 - **Student: marginal win (0.380 vs 0.365).** Price has priority 5, so the agent mostly picks the cheapest chargers (mean $7.39 vs $12.48), which have very few durability opinions (1.8 per pick). The win comes from price, not durability evidence.
 - **The agent trades some overall rating for fit.** The baseline's mean Bayesian rating is slightly higher for 4 personas (e.g. parent 4.64 vs 4.57). That is the intended trade-off, but it should be stated.
-- **The measure partly favours the agent,** because the agent optimises the same aspect scores. KAN-4 already lists this; say it explicitly and present the comparison as indicative.
+- **The measure partly favours the agent,** because the agent optimises the same aspect scores. The project plan already lists this as a consideration; say it explicitly and present the comparison as indicative.
 - **Filter errors show up in both lists** (a cable in the student agent list; a 240 W cable and a travel plug adapter in the student baseline). This links to the Step 9 spot check.
 - The two lists almost never overlap (1 shared product in 30), so the agent changes what the shopper sees.
 
@@ -313,7 +313,7 @@ python build_dataset.py reviews    # Step 6, slow: ~23 GB stream
 
 ---
 
-## Remaining work (revised scope, KAN-4)
+## Remaining work (revised scope)
 
 The instructor cut the scope at the milestone: pretrained VADER instead of a trained model, TF-IDF only, no 200-sentence hand-labelling, a per-persona comparison instead of NDCG and blind ratings, and no brand diversification.
 
@@ -347,4 +347,3 @@ The instructor cut the scope at the milestone: pretrained VADER instead of a tra
 - [ ] Fill in `reports/filter_spot_check.csv` (Step 9, 5 minutes)
 - [ ] Phase 5: write the report (Step 27) and prepare the presentation (Step 28)
 - [ ] Merge `dev` into `main` on GitHub
-- [ ] Update KAN-4: it lists Step 1 as done (now true) but its status is still "To Do"

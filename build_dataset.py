@@ -1,5 +1,5 @@
 """
-build_dataset.py runs the data pipeline (KAN-4 Phase 1, Steps 2 to 7).
+build_dataset.py runs the data stage: it builds the product and review tables.
 
 This is the only file you run. It does not contain the logic itself; it
 calls the functions in the `pipeline` package in the right order and saves
@@ -13,17 +13,17 @@ the results.
 Flow:
 
     build_products()
-        products.download_charger_candidates()    Step 2
+        products.download_charger_candidates()    download
         products.load_candidates()
-        products.filter_wall_usbc_chargers()      Step 3
-        products.keep_usable_listings()           Step 4
-        products.sample_products()                Step 5
-        products.add_synthetic_delivery_days()    Step 7
+        products.filter_wall_usbc_chargers()      charger filter
+        products.keep_usable_listings()           usable listings
+        products.sample_products()                sampling
+        products.add_synthetic_delivery_days()    synthetic delivery
         then saves products.csv
 
     build_reviews()
         reads products.csv to get the product ids
-        reviews.collect_reviews()                 Step 6
+        reviews.collect_reviews()                 reviews
         reviews.clean_reviews()
         then saves reviews.csv
 
@@ -38,16 +38,16 @@ from pipeline import products, reviews
 
 
 def build_products():
-    """Build data/processed/products.csv (Steps 2, 3, 4, 5 and 7)."""
+    """Build data/processed/products.csv: the 400 sampled chargers."""
     print("\n=== Building products ===")
 
-    # Step 2 is slow (streams ~5 GB), so only do it if we have not already.
+    # The download is slow (streams ~5 GB), so only do it if we have not already.
     # To force a fresh download, delete data/interim/charger_candidates.jsonl.
     if config.CANDIDATES_FILE.exists():
-        print(f"  Step 2: using existing {config.CANDIDATES_FILE.name} "
+        print(f"  Download: using existing {config.CANDIDATES_FILE.name} "
               "(delete it to download again)")
     else:
-        print("  Step 2: streaming the Electronics product file (about 5 GB)...")
+        print("  Download: streaming the Electronics product file (about 5 GB)...")
         products.download_charger_candidates()
 
     # Each line below passes its result to the next function.
@@ -64,7 +64,7 @@ def build_products():
 
 
 def build_reviews():
-    """Build data/processed/reviews.csv from products.csv (Step 6)."""
+    """Build data/processed/reviews.csv: the reviews of the sampled chargers."""
     print("\n=== Building reviews ===")
 
     if not config.PRODUCTS_FILE.exists():
@@ -74,7 +74,7 @@ def build_reviews():
     product_table = pd.read_csv(config.PRODUCTS_FILE)
     product_ids = set(product_table["parent_asin"])
 
-    print("  Step 6: streaming the Electronics review file (about 23 GB, this takes a while)...")
+    print("  Reviews: streaming the Electronics review file (about 23 GB, this takes a while)...")
     collected_reviews = reviews.collect_reviews(product_ids)
     review_table = reviews.clean_reviews(collected_reviews)
 

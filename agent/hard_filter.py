@@ -1,6 +1,6 @@
 """
 hard_filter.py removes products that break one of the shopper's hard
-constraints (KAN-4 Step 17).
+constraints.
 
 This is ordinary rule-based code, not the AI part of the project: a product
 over budget is simply not an option, however good its reviews are.

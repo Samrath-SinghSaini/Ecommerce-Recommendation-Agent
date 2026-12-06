@@ -1,5 +1,5 @@
 """
-app.py is the Streamlit demo of the recommendation agent (KAN-4 Step 23).
+app.py is the Streamlit demo of the recommendation agent.
 
     streamlit run app.py
 
@@ -71,7 +71,7 @@ def describe_wattage(wattage):
     return "wattage not stated" if wattage != wattage else f"{wattage:.0f}W"
 
 
-# Sidebar: persona picker and the shopper's input (Steps 16 and 25)
+# Sidebar: persona picker and the shopper's input
 
 def set_input_defaults():
     """Give every sidebar input its starting value, on the first run only."""
@@ -156,7 +156,7 @@ def read_shopper_request():
 # Main page sections
 
 def show_filter_summary(filter_result):
-    """Step 17 summary: how many products each filter removed."""
+    """Hard filter summary: how many products each filter removed."""
     st.subheader("Hard filters")
     filter_columns = st.columns(len(filter_result.steps) + 1)
     for column, step in zip(filter_columns, filter_result.steps):
@@ -224,7 +224,7 @@ def show_comparison(result):
 
 
 def show_notes():
-    """The notes KAN-4 requires in the app."""
+    """Honesty notes: synthetic delivery data, 2023 snapshot, not a safety certification."""
     st.divider()
     st.caption(
         "**Notes.** Delivery days are randomly generated (synthetic) because the public "

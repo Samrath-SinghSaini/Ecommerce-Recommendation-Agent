@@ -1,6 +1,6 @@
 """
 sentences.py splits reviews into sentences and tags each sentence with the
-product aspects it talks about (KAN-4 Step 10).
+product aspects it talks about, using keyword lists.
 
 How the functions in this file connect:
 
@@ -13,7 +13,7 @@ How the functions in this file connect:
         on each one, and keeps only sentences that mention at least one
         aspect. Each kept sentence remembers which review and product it
         came from, plus the review's star rating and verified flag, because
-        Steps 12 and 13 need them.
+        the sentiment check and the aspect scores need them.
 
 build_features.py calls split_and_tag_reviews(); the result goes to
 sentiment.py for scoring.
@@ -102,7 +102,7 @@ def split_and_tag_reviews(review_table):
     sentence_table = pd.DataFrame(tagged_rows)
     sentence_table.insert(0, "sentence_id", range(len(sentence_table)))
 
-    print(f"  Step 10: split {len(review_table):,} reviews into "
+    print(f"  Aspect tagging: split {len(review_table):,} reviews into "
           f"{total_sentence_count:,} sentences; {len(sentence_table):,} mention an aspect")
     return sentence_table
 
@@ -128,7 +128,7 @@ def summarise_aspects(sentence_table):
     config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     summary_table.to_csv(config.ASPECT_SUMMARY_FILE, index=False)
 
-    print("  Step 10: sentences per aspect")
+    print("  Aspect tagging: sentences per aspect")
     for row in summary_table.itertuples(index=False):
         print(f"    {row.aspect:<17} {row.sentences:>6,} sentences, "
               f"{row.products_with_mentions} products")

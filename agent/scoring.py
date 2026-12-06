@@ -1,6 +1,6 @@
 """
 scoring.py computes the utility score of every product that passed the hard
-filter (KAN-4 Step 18). This weighted utility function is the agent.
+filter. This weighted utility function is the agent.
 
     utility = sum over components of  weight * component value
 
