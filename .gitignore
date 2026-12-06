@@ -10,3 +10,6 @@ data/interim/
 # data/processed/ (products.csv and reviews.csv, about 4 MB) IS committed:
 # rebuilding reviews.csv means streaming 23 GB, and the Streamlit demo needs
 # these files to run on any team member's machine.
+
+# Course documents (assignment, proposal, syllabus) stay out of the repo.
+*.pdf

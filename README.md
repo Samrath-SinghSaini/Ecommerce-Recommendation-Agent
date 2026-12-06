@@ -45,6 +45,21 @@ python -m pytest                   # runs the tests in tests/
 
 The first run downloads NLTK's small sentence-splitter model.
 
+## Run the agent (Phase 3, steps 16–24)
+
+```bash
+streamlit run app.py               # opens the demo in the browser
+```
+
+## Evaluate (Phase 4, steps 25–26)
+
+```bash
+python run_evaluation.py           # 6 personas, agent vs rating sort; writes reports/persona_*
+```
+
+In the app, the sidebar's persona picker fills in every input for one of
+the 6 personas, which is handy for the live demo.
+
 ## Project structure
 
 ```
@@ -59,6 +74,19 @@ pipeline/
   sentiment.py         Phase 2: VADER scores and the star-rating check
   features.py          Phase 2: aspect scores, Bayesian rating, product text
 build_features.py      the script to run for Phase 2
+agent/
+  shopper.py           ShopperRequest: budget, watts, delivery, priorities, need text
+  hard_filter.py       budget / delivery / wattage filters with removal counts
+  need_match.py        TF-IDF cosine similarity between need text and products
+  scoring.py           the utility score (the agent)
+  ranking.py           top picks and the star-rating baseline
+  explanations.py      template explanations with an evidence sentence
+  recommender.py       runs the steps above for one request
+app.py                 Streamlit demo
+evaluation/
+  personas.py          the 6 evaluation personas
+  comparison.py        agent vs rating-sort measurements
+run_evaluation.py      the script to run for Phase 4
 tests/                 pytest tests
 data/interim/          cached "charger" listings (not committed)
 data/processed/        products.csv, reviews.csv, review_sentences.csv, features.csv
@@ -89,11 +117,10 @@ measured yet; the Step 9 hand-check will do that properly.
 |---|---|
 | Wattage found | 371 of 400 (93%): 327 from the title, 44 from the features |
 | GaN mentioned | 24 of 400 (6%) |
-| Cable included mentioned | 83 of 400 (21%) |
-| Review sentences | 51,608, of which 17,242 mention an aspect |
-| Sentences per aspect | compatibility 6,630 · speed 5,495 · durability 4,101 · size 2,329 · heat/safety 1,203 |
-| VADER vs star ratings (weak labels) | accuracy 0.649, macro-F1 0.694 (all); 0.817 / 0.783 on sentences VADER does not call neutral |
-| Effect of charger words in VADER | accuracy 0.543 → 0.647, macro-F1 0.616 → 0.691; heat sentences 0.49 → 0.63 |
+| Review sentences | 51,608, of which 17,198 mention an aspect |
+| Sentences per aspect | compatibility 6,630 · speed 5,495 · durability 4,101 · size 2,329 · heat/safety 1,142 |
+| VADER vs star ratings (weak labels) | accuracy 0.649, macro-F1 0.693 (all); 0.817 / 0.783 on sentences VADER does not call neutral |
+| Effect of charger words in VADER | accuracy 0.543 → 0.649, macro-F1 0.617 → 0.693; heat sentences 0.47 → 0.63 |
 | Bayesian rating range | 3.74 to 4.69 (overall average 4.43, prior strength 50) |
 
 ## Outputs
@@ -108,8 +135,8 @@ helpful_vote, verified_purchase` (no reviewer ids are kept).
 review_id, parent_asin, rating, verified_purchase, helpful_vote, sentence,
 aspects, vader_compound, sentiment`.
 
-**features.csv**: products.csv plus `wattage, wattage_source, is_gan,
-cable_included`, for each aspect `<aspect>_positive / _negative / _neutral /
+**features.csv**: products.csv plus `wattage, wattage_source, is_gan`, for
+each aspect `<aspect>_positive / _negative / _neutral /
 _mentions / _score`, `bayesian_rating, review_count, verified_review_count,
 product_document`. Empty means "not found", never "no".
 

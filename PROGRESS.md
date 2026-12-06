@@ -1,7 +1,7 @@
 # Progress Report – Product Recommendation Agent
 
 **Last updated:** 2026-12-05
-**Scope so far:** Phase 1 (Data), Steps 1–7, and Phase 2 (Features), Steps 8–15. Step numbers follow the revised Jira ticket KAN-4 (after the milestone scope cut).
+**Scope so far:** Phase 1 (Data), Steps 1–7; Phase 2 (Features), Steps 8–15; Phase 3 (Agent and demo), Steps 16–24; Phase 4 (Evaluation), Steps 25–26. Step numbers follow the revised Jira ticket KAN-4 (after the milestone scope cut).
 **Dataset:** [Amazon Reviews 2023 (McAuley Lab), Electronics](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023)
 
 **Legend:** ✅ Done · 🟡 Partial · ⬜ To do
@@ -25,6 +25,8 @@
 | 13 | Aspect scores | ✅ Done |
 | 14 | Bayesian rating | ✅ Done |
 | 15 | Product documents | ✅ Done |
+| 16–24 | Agent, baseline, explanations, Streamlit app, tests | ✅ Done |
+| 25–26 | Personas and agent vs rating-sort comparison | ✅ Done |
 
 ---
 
@@ -139,34 +141,36 @@ Run with `python build_features.py` (about 10 seconds). Code: `pipeline/attribut
 
 ### Step 8. Regex attributes — ✅ Done
 - Wattage: the highest wattage in the title, otherwise in the features. Wattages that describe an included cable ("with 100W cable") are skipped, and volts × amps ("20V 3.25A") is used when no W figure is given. Values outside 5–300 W are ignored.
-- GaN and cable included are stored as True or empty (unknown), because a listing that does not mention GaN might still be GaN.
-- **Coverage:** wattage 371/400 (93%), GaN 24/400 (6%), cable included 83/400 (21%). File: `reports/attribute_coverage.csv`.
+- GaN is stored as True or empty (unknown), because a listing that does not mention GaN might still be GaN. It is shown as a "GaN" tag on the app's result cards.
+- The optional "cable included" attribute was removed in the 2026-12-05 clean-up: nothing used it.
+- **Coverage:** wattage 371/400 (93%), GaN 24/400 (6%). File: `reports/attribute_coverage.csv`.
 - **Known issue:** two of the highest wattages come from filter mistakes (a 240W cable and a 250W travel plug adapter), not from extraction errors.
 
 ### Step 9. Filter spot check — 🟡 Sheet ready
 - `reports/filter_spot_check.csv` lists 20 sampled titles (seed 42) with an empty `is_wall_charger` column. A team member marks yes/no; the share of "no" goes in the report. If skipped, quote the earlier 9 of 50.
 
 ### Step 10. Sentences and aspects — ✅ Done
-- NLTK splits 20,220 reviews into 51,608 sentences; 17,242 mention at least one aspect (keyword lists in `config.ASPECT_KEYWORDS`).
-- Sentences per aspect: compatibility 6,630, speed 5,495, durability/build 4,101, size 2,329, heat/safety 1,203. File: `reports/aspect_summary.csv`.
+- NLTK splits 20,220 reviews into 51,608 sentences; 17,198 mention at least one aspect (keyword lists in `config.ASPECT_KEYWORDS`).
+- "cool" counts as a heat word only in "stays cool", "runs cool" and similar, because "looks cool" was being tagged as heat.
+- Sentences per aspect: compatibility 6,630, speed 5,495, durability/build 4,101, size 2,329, heat/safety 1,142. File: `reports/aspect_summary.csv`.
 
 ### Step 11. VADER sentiment — ✅ Done
-- Labels with ±0.05: 9,024 positive, 4,654 negative, 3,564 neutral.
+- Labels with ±0.05: 8,985 positive, 4,651 negative, 3,562 neutral.
 - 27 charger words added to the lexicon (`config.VADER_LEXICON_ADDITIONS`): VADER did not know "hot", "slow", "overheats", "flimsy" and others, and scored "warm" as positive.
 - Curly apostrophes are straightened before scoring, so VADER recognises negations such as "doesn’t overheat".
 
 ### Step 12. Weak-label check — ✅ Done
 | | Accuracy | Macro-F1 |
 |---|---|---|
-| All 16,440 checked sentences (neutral counts as a miss) | 0.649 | 0.694 |
-| 13,058 sentences VADER does not call neutral | 0.817 | 0.783 |
-| Plain VADER, no charger words (all sentences) | 0.543 | 0.616 |
+| All checked sentences (neutral counts as a miss) | 0.649 | 0.693 |
+| Sentences VADER does not call neutral | 0.817 | 0.783 |
+| Plain VADER, no charger words (all sentences) | 0.543 | 0.617 |
 
-On heat sentences alone the charger words raise accuracy from 0.49 to 0.63. Files: `reports/sentiment_weak_label_check.txt` and `reports/sentiment_disagreements_sample.csv` (30 examples for the error discussion).
+On heat sentences alone the charger words raise accuracy from 0.47 to 0.63. Files: `reports/sentiment_weak_label_check.txt` and `reports/sentiment_disagreements_sample.csv` (30 examples for the error discussion).
 
 ### Step 13. Aspect scores — ✅ Done
 - Verified-purchase sentences only. Score = (positive + 5 × average share) / (positive + negative + 5); raw positive, negative, neutral and mention counts are kept for the explanations.
-- Average positive share: speed 0.84, size 0.79, compatibility 0.68, heat/safety 0.42, durability 0.32. Heat and durability are low because people mostly mention them when something goes wrong. Scores are therefore only meaningful relative to other products, which is how the agent uses them.
+- Average positive share: speed 0.84, size 0.79, compatibility 0.68, heat/safety 0.39, durability 0.32. Heat and durability are low because people mostly mention them when something goes wrong. Scores are therefore only meaningful relative to other products, which is how the agent uses them.
 
 ### Step 14. Bayesian rating — ✅ Done
 - Prior of 50 ratings at the overall average (4.43). Range 3.74 to 4.69.
@@ -177,8 +181,98 @@ On heat sentences alone the charger words raise accuracy from 0.49 to 0.63. File
 ### Phase 2 outputs
 | Output | Status |
 |---|---|
-| `data/processed/review_sentences.csv` (17,242 rows) | ✅ Done |
+| `data/processed/review_sentences.csv` (17,198 rows) | ✅ Done |
 | `data/processed/features.csv` (400 rows, 42 columns) | ✅ Done |
+
+---
+
+## Phase 3: Agent and demo
+
+Run with `streamlit run app.py`. Code: the `agent/` package and `app.py`. Tests: `tests/test_phase3.py`.
+
+### Step 16. Shopper input — ✅ Done
+- `ShopperRequest`: budget, minimum wattage (optional), maximum delivery days (optional), free-text need, top N (5–10), and a 0–5 priority for each of the 9 score components. Priorities are divided by their total so the weights sum to 1. Need match is switched off when no text is given, and wattage fit when a minimum wattage is set (the filter already guarantees it, so it would score every product 1.0).
+
+### Step 17. Hard filter — ✅ Done
+- Budget, then delivery days (synthetic), then minimum wattage; removal counts per filter are shown in the app. Unknown wattage is removed only when a minimum is set.
+- Fewer than 5 survivors: the app names the filter that removed the most products and suggests relaxing it.
+
+### Step 18. Utility scoring — ✅ Done
+- Components on 0–1: rating and each aspect as **percentiles** across all 400 products; price value = 1 − price/budget; wattage fit = min(1, watts/reference) (reference = shopper minimum, else 30 W; unknown = 0.5); need match = TF-IDF similarity divided by the best candidate's.
+- Why percentiles: raw aspect scores are bunched (heat ≈ 0.40 ± 0.07) while price value spans 0–1, so raw values would let price decide almost every ranking.
+
+### Step 19. Need match — ✅ Done
+- TF-IDF (English stop words, words and two-word phrases, in at least 2 documents, sublinear term frequency) fitted once on the 400 product documents; cosine similarity per request. The shared terms are quoted in the explanations.
+
+### Steps 20–21. Top picks and baseline — ✅ Done
+- Agent: utility, ties broken by Bayesian rating then id. Baseline: average stars, then rating count, then id, on the same filtered products.
+- Early observation: with a $30 budget and default priorities, the two top-5 lists share no product; the baseline's picks have few ratings (4.9★ from 37 ratings tops several lists).
+
+### Step 22. Explanations — ✅ Done
+- Up to 3 reasons from the largest score contributions, each quoting feature-table values. Aspect reasons need at least 5 opinions and show the typical share ("85% of 75 size opinions are positive (typical charger: 79%)"), because heat and durability are mostly mentioned when something goes wrong.
+- Cautions: an aspect the shopper cares about whose negative share is at least 10 points above typical (max 2 per pick), and products with fewer than 10 written reviews.
+- Evidence: the most helpful verified sentence about the pick's strongest aspect that is positive by VADER **and** from a 4–5 star review.
+- **Known issue:** a few evidence sentences are still mixed ("I love the look... BUT it was super hot!"), because VADER scores the whole sentence. Mention as a VADER limitation.
+
+### Step 23. Streamlit app — ✅ Done
+- Sidebar inputs, filter summary, agent cards with reasons, cautions and evidence quote, rating-sort list side by side with an "also in the agent's list" marker, comparison metrics (mean price, median ratings, mean Bayesian rating, overlap), and notes: delivery days are synthetic, data is a 2023 snapshot, not a safety certification.
+- Checked with Streamlit's test runner (`AppTest`): renders without errors, reacts to the inputs, and shows the warning when no product passes.
+
+### Step 24. Tests — ✅ Done
+- `tests/test_phase3.py`: title filter rules, price parsing, weights, every hard filter, component ranges, utility = sum of contributions, priorities changing the winner, tie-breaking, baseline order, and explanation numbers.
+
+---
+
+## Phase 4: Evaluation
+
+Run with `python run_evaluation.py`. Code: the `evaluation/` package. Tests: `tests/test_phase4.py`. All 44 tests pass (`python -m pytest`).
+
+### Step 25. Personas — ✅ Done
+Six personas in `evaluation/personas.py`, also selectable in the app's sidebar for the demo:
+
+| Persona | Budget | Min watts | Delivery | Priority aspects | Need text |
+|---|---|---|---|---|---|
+| Laptop traveller | $50 | 65 W | any | size, compatibility | one compact charger for my MacBook and my phone when I travel |
+| Safety-first parent | $30 | none | any | heat/safety, durability | safe charger for my kid's iPad that does not get hot |
+| Student on $15 | $15 | 20 W | any | durability (price priority 5) | cheap fast charger for my iPhone |
+| Fast-charging Android user | $35 | 25 W | any | speed, compatibility | super fast charging for my Samsung Galaxy phone |
+| Office laptop replacement | $60 | 45 W | any | durability, heat/safety (rating 4) | reliable replacement charger for my Dell laptop at work |
+| Needs it in 2 days | $25 | none | ≤ 2 days (synthetic) | compatibility | charger that works with my Samsung Galaxy tablet |
+
+### Step 26. Comparison — ✅ Done
+Same hard filters for both methods; top 5 each. Priority score = mean smoothed aspect score on the persona's priority aspects (0–1).
+
+| Persona | Priority score (agent / sort) | Raw positive share (agent / sort) | Opinions per pick (agent / sort) | Mean price (agent / sort) | Median ratings (agent / sort) | Overlap |
+|---|---|---|---|---|---|---|
+| Laptop traveller | **0.811** / 0.724 | 82% / 50% | 79.2 / 0.4 | $27.58 / $25.32 | 903 / 27 | 0 |
+| Safety-first parent | **0.473** / 0.387 | 57% / 83% | 11.6 / 1.2 | $21.55 / $16.58 | 403 / 68 | 0 |
+| Student on $15 | **0.380** / 0.365 | 56% / 80% | 1.8 / 1.0 | $7.39 / $12.48 | 79 / 56 | 0 |
+| Fast-charging Android user | **0.844** / 0.769 | 91% / 86% | 11.4 / 4.2 | $16.91 / $21.68 | 313 / 37 | 0 |
+| Office laptop replacement | **0.475** / 0.388 | 62% / 83% | 30.0 / 1.2 | $26.58 / $23.04 | 440 / 28 | 0 |
+| Needs it in 2 days | **0.768** / 0.686 | 90% / 79% | 4.0 / 2.8 | $11.35 / $17.08 | 78 / 25 | 1 |
+
+**Result:** the agent has the higher priority score for 6 of 6 personas, and every pick of both methods respects the hard filters. **This is expected by design**, because the agent ranks with the same aspect scores, so it must not be presented as proof on its own: the raw positive share and the opinions per pick are the fairer view (see below). Full lists: `reports/persona_comparison.md`, `reports/persona_top5_lists.csv`.
+
+**Discussion points for the report:**
+- **Evidence, not just averages.** For the parent, student and office personas, the rating-sort list has a *higher raw* positive share (about 80%), but on about 1 opinion per product; the agent's picks have 12 to 30. The smoothed score discounts that thin evidence, which is the reason it exists. The rating-sort lists are led by products with few ratings (median 25–68 vs 78–903 for the agent).
+- **Student: marginal win (0.380 vs 0.365).** Price has priority 5, so the agent mostly picks the cheapest chargers (mean $7.39 vs $12.48), which have very few durability opinions (1.8 per pick). The win comes from price, not durability evidence.
+- **The agent trades some overall rating for fit.** The baseline's mean Bayesian rating is slightly higher for 4 personas (e.g. parent 4.64 vs 4.57). That is the intended trade-off, but it should be stated.
+- **The measure partly favours the agent,** because the agent optimises the same aspect scores. KAN-4 already lists this; say it explicitly and present the comparison as indicative.
+- **Filter errors show up in both lists** (a cable in the student agent list; a 240 W cable and a travel plug adapter in the student baseline). This links to the Step 9 spot check.
+- The two lists almost never overlap (1 shared product in 30), so the agent changes what the shopper sees.
+
+**Optional team rating:** dropped in the 2026-12-05 clean-up. The sheet showed star ratings (so it was not blind to the baseline) and nothing turned the ratings into a metric. The report can list blind human rating as future work.
+
+---
+
+## Clean-up after code review (2026-12-05)
+
+- Evaluation: "agent wins" renamed to "higher priority score", with a note that the agent optimises that measure; raw positive share and opinions per pick reported next to it; summary table cut from 11 to 6 columns; empty result lists no longer crash it.
+- Blind rating sheet removed (not blind, never scored).
+- Weights: wattage fit switched off when a minimum wattage is set; the equal-weight fallback no longer gives weight to a switched-off need match.
+- Explanations: aspect shares below 50% now read "Fewer … complaints than usual: 40% of 5 opinions are positive, against 32% for the typical charger".
+- Removed the unused `cable_included` attribute; GaN is shown as a tag on result cards.
+- Removed `PROGRESS.txt` (outdated copy of this file); `*.pdf` added to `.gitignore` so course documents stay out of the repo.
 
 ---
 
@@ -196,6 +290,19 @@ pipeline/sentences.py    Step 10
 pipeline/sentiment.py    Steps 11, 12
 pipeline/features.py     Steps 13, 14, 15
 tests/test_phase2.py     pytest tests for Phase 2
+agent/shopper.py         Step 16
+agent/hard_filter.py     Step 17
+agent/scoring.py         Step 18
+agent/need_match.py      Step 19
+agent/ranking.py         Steps 20, 21
+agent/explanations.py    Step 22
+agent/recommender.py     runs Steps 17 to 22 for one request
+app.py                   Step 23 (streamlit run app.py)
+tests/test_phase3.py     Step 24
+evaluation/personas.py   Step 25
+evaluation/comparison.py Step 26
+run_evaluation.py        Phase 4 entry point
+tests/test_phase4.py     Phase 4 tests
 ```
 
 **Run:**
@@ -212,7 +319,7 @@ The instructor cut the scope at the milestone: pretrained VADER instead of a tra
 
 | Phase | Step | Task | Status |
 |---|---|---|---|
-| 2 | 8 | Regex attributes (wattage, GaN; cable optional) with coverage | ✅ |
+| 2 | 8 | Regex attributes (wattage, GaN) with coverage | ✅ |
 | 2 | 9 | Optional 20-title filter spot check | 🟡 sheet ready |
 | 2 | 10 | NLTK sentence splitting, keyword aspect tagging (lists in `config.py`) | ✅ |
 | 2 | 11 | VADER on tagged sentences (±0.05), charger words added to the lexicon | ✅ |
@@ -220,17 +327,17 @@ The instructor cut the scope at the milestone: pretrained VADER instead of a tra
 | 2 | 13 | Smoothed per-aspect positive share (verified reviews), keep raw counts | ✅ |
 | 2 | 14 | Bayesian-smoothed rating | ✅ |
 | 2 | 15 | One text document per product, then save `features.csv` | ✅ |
-| 3 | 16 | Shopper input (budget, min watts, max delivery days, aspect weights, free text) | ⬜ |
-| 3 | 17 | Hard filter with per-filter removal counts and the "fewer than 5 left" case | ⬜ |
-| 3 | 18 | Utility scoring (0–1 components, weights sum to 1) | ⬜ |
-| 3 | 19 | TF-IDF need match | ⬜ |
-| 3 | 20 | Top 5–10, ties broken by rating then id | ⬜ |
-| 3 | 21 | Rating-sort baseline with the same filters | ⬜ |
-| 3 | 22 | Template explanations with evidence sentence | ⬜ |
-| 3 | 23 | Streamlit app (synthetic-delivery and not-a-safety-certification notes) | ⬜ |
-| 3 | 24 | Basic tests: filter rules, price parsing, scoring | ⬜ |
-| 4 | 25 | 4–6 personas | ⬜ |
-| 4 | 26 | Agent top 5 vs rating-sort top 5 comparison table | ⬜ |
+| 3 | 16 | Shopper input (budget, min watts, max delivery days, aspect weights, free text) | ✅ |
+| 3 | 17 | Hard filter with per-filter removal counts and the "fewer than 5 left" case | ✅ |
+| 3 | 18 | Utility scoring (0–1 components, weights sum to 1) | ✅ |
+| 3 | 19 | TF-IDF need match | ✅ |
+| 3 | 20 | Top 5–10, ties broken by rating then id | ✅ |
+| 3 | 21 | Rating-sort baseline with the same filters | ✅ |
+| 3 | 22 | Template explanations with evidence sentence | ✅ |
+| 3 | 23 | Streamlit app (synthetic-delivery and not-a-safety-certification notes) | ✅ |
+| 3 | 24 | Basic tests: filter rules, price parsing, scoring | ✅ |
+| 4 | 25 | 4–6 personas | ✅ |
+| 4 | 26 | Agent top 5 vs rating-sort top 5 comparison table | ✅ |
 | 5 | 27 | Final report (~10 pages, PDF, 1.5 spacing; page 1 = revised proposal in past tense) | ⬜ |
 | 5 | 28 | Presentation (≤15 min, live demo, all members speak) | ⬜ |
 
@@ -238,6 +345,6 @@ The instructor cut the scope at the milestone: pretrained VADER instead of a tra
 
 - [ ] Final report deadline is **Dec 5** in the guidelines: confirm with the instructor whether an extension applies
 - [ ] Fill in `reports/filter_spot_check.csv` (Step 9, 5 minutes)
-- [ ] Build Phase 3 (Steps 16–24): agent, baseline, explanations, Streamlit app
+- [ ] Phase 5: write the report (Step 27) and prepare the presentation (Step 28)
 - [ ] Merge `dev` into `main` on GitHub
 - [ ] Update KAN-4: it lists Step 1 as done (now true) but its status is still "To Do"

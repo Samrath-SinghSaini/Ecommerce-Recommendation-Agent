@@ -1,0 +1,7 @@
+persona,priority_aspects,products_after_filters,agent_mean_priority_score,agent_priority_positive_share,agent_priority_opinions_per_pick,agent_mean_price,agent_median_rating_count,agent_all_filters_respected,baseline_mean_priority_score,baseline_priority_positive_share,baseline_priority_opinions_per_pick,baseline_mean_price,baseline_median_rating_count,baseline_all_filters_respected,overlap,agent_higher_priority_score
+Laptop traveller,"size, compatibility",193,0.8106,0.8157,79.2,27.58,903.0,True,0.7238,0.5,0.4,25.324,27.0,True,0,True
+Safety-first parent,"heat_safety, durability_build",363,0.4729,0.569,11.6,21.55,403.0,True,0.3867,0.8333,1.2,16.58,68.0,True,0,True
+Student on $15,durability_build,111,0.3803,0.5556,1.8,7.392,79.0,True,0.365,0.8,1.0,12.478,56.0,True,0,True
+Fast-charging Android user,"speed, compatibility",289,0.8437,0.9123,11.4,16.914,313.0,True,0.7687,0.8571,4.2,21.678,37.0,True,0,True
+Office laptop replacement,"durability_build, heat_safety",296,0.4745,0.62,30.0,26.58,440.0,True,0.3879,0.8333,1.2,23.038,28.0,True,0,True
+Needs it in 2 days,compatibility,92,0.7682,0.9,4.0,11.35,78.0,True,0.6862,0.7857,2.8,17.08,25.0,True,1,True

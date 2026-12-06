@@ -138,7 +138,9 @@ ASPECT_KEYWORDS = {
     "heat_safety": [
         r"\bhot\b", r"\bheat\w*", r"\bwarm\w*", r"\boverheat\w*", r"\bburn\w*",
         r"\bmelt\w*", r"\bsmell\w*", r"\bfire\b", r"\bspark\w*", r"\bsmok\w*",
-        r"\bsafe\b", r"\bsafety\b", r"\bcool\b",
+        r"\bsafe\b", r"\bsafety\b",
+        # "cool" alone is often "looks cool", so only count "stays cool" and similar.
+        r"\b(?:stays?|runs?|keeps?|remains?|stayed|ran) cool\b",
     ],
     "durability_build": [
         r"\bbroke\b", r"\bbroken\b", r"\bstopped working\b", r"\bquit working\b",
@@ -197,3 +199,67 @@ ASPECT_PRIOR_STRENGTH = 5
 # is 92, so 50 pulls thin listings down noticeably without flattening
 # well-reviewed ones.
 RATING_PRIOR_STRENGTH = 50
+
+
+# Phase 3 settings: the agent and the demo app (KAN-4 Steps 16 to 24)
+
+# Step 16: shopper input defaults.
+# Every score component has a priority from 0 (ignore) to 5 (very important).
+# The agent divides the priorities by their total, so the weights sum to 1.
+PRIORITY_MIN = 0
+PRIORITY_MAX = 5
+DEFAULT_PRIORITIES = {
+    "rating": 3,              # Bayesian rating
+    "price_value": 3,         # how far under budget
+    "wattage_fit": 2,         # how well the wattage covers the need
+    "need_match": 3,          # TF-IDF match with the free-text need
+    "speed": 2,
+    "heat_safety": 2,
+    "durability_build": 2,
+    "size": 2,
+    "compatibility": 2,
+}
+DEFAULT_TOP_N = 5
+MAX_TOP_N = 10
+
+# Readable names, used by the app and the explanations.
+COMPONENT_DISPLAY_NAMES = {
+    "rating": "overall rating",
+    "price_value": "price",
+    "wattage_fit": "wattage",
+    "need_match": "match with your request",
+    "speed": "charging speed",
+    "heat_safety": "heat and safety",
+    "durability_build": "durability and build",
+    "size": "size and portability",
+    "compatibility": "compatibility",
+}
+
+# Step 17: the agent warns the shopper when fewer products than this pass.
+MIN_SURVIVORS = 5
+
+# Step 18: wattage fit.
+# Wattage fit = min(1, wattage / reference). The reference is the shopper's
+# minimum wattage, or this value when no minimum is set (30 W charges phones
+# and tablets at full speed). Products with unknown wattage get a neutral fit.
+DEFAULT_REFERENCE_WATTS = 30
+UNKNOWN_WATTAGE_FIT = 0.5
+
+# Step 19: TF-IDF need matching. Words must appear in at least this many
+# product documents, which drops one-off model numbers.
+TFIDF_MIN_DOCUMENT_COUNT = 2
+
+# Step 22: explanation rules.
+MIN_OPINIONS_FOR_CLAIM = 5        # fewer opinions than this are flagged as "few"
+CAUTION_NEGATIVE_SHARE = 0.25     # never warn below this negative share
+CAUTION_MARGIN = 0.10             # warn only when this much worse than the typical charger
+MAX_CAUTIONS_PER_PICK = 2         # show only the most serious aspect warnings
+MIN_EVIDENCE_STAR_RATING = 4      # evidence comes from 4-5 star reviews only
+FEW_REVIEWS_THRESHOLD = 10        # flag products with fewer written reviews
+MAX_EVIDENCE_SENTENCE_LENGTH = 220
+
+
+# Phase 4 settings: evaluation (KAN-4 Steps 25 and 26)
+PERSONA_COMPARISON_FILE = REPORTS_DIR / "persona_comparison.csv"      # one row per persona
+PERSONA_PICKS_FILE = REPORTS_DIR / "persona_top5_lists.csv"           # every pick of both lists
+PERSONA_SUMMARY_FILE = REPORTS_DIR / "persona_comparison.md"          # readable summary

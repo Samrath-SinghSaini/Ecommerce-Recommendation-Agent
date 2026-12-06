@@ -29,11 +29,9 @@ def test_wattage_is_none_when_not_written():
     assert attributes.extract_wattage("USB C Wall Charger for Samsung") is None
 
 
-def test_gan_and_cable_are_unknown_when_not_mentioned():
+def test_gan_is_unknown_when_not_mentioned():
     assert attributes.mentions_gan("Anker 65W GaN Charger") is True
     assert attributes.mentions_gan("Anker 65W Charger") is None
-    assert attributes.mentions_cable_included("Charger with 6ft USB-C Cable") is True
-    assert attributes.mentions_cable_included("Charger") is None
 
 
 def test_attribute_falls_back_from_title_to_features():

@@ -6,10 +6,9 @@ How the functions in this file connect:
 
     extract_wattage(text)          finds the charger's maximum wattage
     mentions_gan(text)             checks whether the listing says GaN
-    mentions_cable_included(text)  checks whether a cable comes in the box
 
     add_attributes(product_table)
-        Calls the three functions above on every product. It looks at the
+        Calls the two functions above on every product. It looks at the
         title first and only uses the feature bullets when the title says
         nothing. Missing values are stored as empty (null), never guessed.
 
@@ -45,15 +44,8 @@ CABLE_AFTER_WATTAGE_PATTERN = re.compile(r"^\s?(?:usb[\s-]?c\s|type[\s-]?c\s|pd\
 
 GAN_PATTERN = re.compile(r"\bgan\b|\bgan(?:fast|\d|ii|iii)\b")
 
-CABLE_INCLUDED_PATTERN = re.compile(
-    r"with\s(?:\S+\s){0,6}?(?:cable|cord)s?\b"   # "with 6FT USB-C to Lightning Cable"
-    r"|(?:cable|cord)s?\sincluded"                # "cable included"
-    r"|\+\s?(?:\S+\s){0,4}?(?:cable|cord)s?\b"   # "Charger + 6ft Cable"
-    r"|w/\s?(?:\S+\s){0,4}?(?:cable|cord)s?\b"   # "Charger w/ Type C Cable"
-)
 
-
-# Step 8: the three extraction functions
+# Step 8: the two extraction functions
 
 def extract_wattage(text):
     """
@@ -94,12 +86,6 @@ def mentions_gan(text):
     return True if GAN_PATTERN.search(text.lower()) else None
 
 
-def mentions_cable_included(text):
-    """Return True if the text says a cable comes with the charger,
-    otherwise None (unknown). This attribute is optional in the ticket."""
-    return True if CABLE_INCLUDED_PATTERN.search(text.lower()) else None
-
-
 # Step 8: apply the extraction to every product
 
 def find_attribute(extractor, title, features):
@@ -123,30 +109,27 @@ def find_attribute(extractor, title, features):
 
 def add_attributes(product_table):
     """
-    Add the columns wattage, wattage_source, is_gan and cable_included.
+    Add the columns wattage, wattage_source and is_gan.
 
     Input:  the product table from products.csv.
-    Output: a copy of the table with the four new columns.
+    Output: a copy of the table with the three new columns.
     """
     product_table = product_table.copy()
-    wattages, wattage_sources, gan_flags, cable_flags = [], [], [], []
+    wattages, wattage_sources, gan_flags = [], [], []
 
     for title, features in zip(product_table["title"].fillna(""),
                                product_table["features"].fillna("")):
         wattage, wattage_source = find_attribute(extract_wattage, title, features)
         is_gan, _ = find_attribute(mentions_gan, title, features)
-        cable_included, _ = find_attribute(mentions_cable_included, title, features)
 
         wattages.append(wattage)
         wattage_sources.append(wattage_source)
         gan_flags.append(is_gan)
-        cable_flags.append(cable_included)
 
     product_table["wattage"] = wattages
     product_table["wattage_source"] = wattage_sources
     # The "boolean" dtype allows True alongside empty values.
     product_table["is_gan"] = pd.array(gan_flags, dtype="boolean")
-    product_table["cable_included"] = pd.array(cable_flags, dtype="boolean")
     return product_table
 
 
@@ -159,7 +142,7 @@ def measure_attribute_coverage(product_table):
     """
     product_count = len(product_table)
     coverage_rows = []
-    for attribute_name in ["wattage", "is_gan", "cable_included"]:
+    for attribute_name in ["wattage", "is_gan"]:
         found_count = int(product_table[attribute_name].notna().sum())
         coverage_rows.append({"attribute": attribute_name,
                               "products_found": found_count,
