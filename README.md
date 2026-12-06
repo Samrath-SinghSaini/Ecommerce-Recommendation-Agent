@@ -36,6 +36,15 @@ After the first run, `data/interim/charger_candidates.jsonl` is cached, so
 re-running `products` (for example after changing a filter rule in
 `config.py`) takes seconds.
 
+## Build the features (Phase 2, steps 8–15)
+
+```bash
+python build_features.py           # about 10 seconds, needs products.csv and reviews.csv
+python -m pytest                   # runs the tests in tests/
+```
+
+The first run downloads NLTK's small sentence-splitter model.
+
 ## Project structure
 
 ```
@@ -45,8 +54,15 @@ pipeline/
   data_source.py       streams a remote JSONL file one line at a time
   products.py          filter -> usable listings -> sample -> synthetic delivery
   reviews.py           collects + cleans reviews of the sampled products
-data/interim/          cached "charger" listings 
-data/processed/        products.csv, reviews.csv 
+  attributes.py        Phase 2: wattage, GaN, cable from the listing text
+  sentences.py         Phase 2: sentence splitting and aspect tagging
+  sentiment.py         Phase 2: VADER scores and the star-rating check
+  features.py          Phase 2: aspect scores, Bayesian rating, product text
+build_features.py      the script to run for Phase 2
+tests/                 pytest tests
+data/interim/          cached "charger" listings (not committed)
+data/processed/        products.csv, reviews.csv, review_sentences.csv, features.csv
+reports/               coverage, aspect counts, VADER check, spot-check sheet
 
 ```
 
@@ -67,6 +83,19 @@ Some non-chargers still slip through: before the final round, 9 of 50
 sampled kept titles were wrong. The rate after the final round has not been
 measured yet; the Step 9 hand-check will do that properly.
 
+## Phase 2 results
+
+| Measure | Result |
+|---|---|
+| Wattage found | 371 of 400 (93%): 327 from the title, 44 from the features |
+| GaN mentioned | 24 of 400 (6%) |
+| Cable included mentioned | 83 of 400 (21%) |
+| Review sentences | 51,608, of which 17,242 mention an aspect |
+| Sentences per aspect | compatibility 6,630 · speed 5,495 · durability 4,101 · size 2,329 · heat/safety 1,203 |
+| VADER vs star ratings (weak labels) | accuracy 0.649, macro-F1 0.694 (all); 0.817 / 0.783 on sentences VADER does not call neutral |
+| Effect of charger words in VADER | accuracy 0.543 → 0.647, macro-F1 0.616 → 0.691; heat sentences 0.49 → 0.63 |
+| Bayesian rating range | 3.74 to 4.69 (overall average 4.43, prior strength 50) |
+
 ## Outputs
 
 **products.csv** — one row per product: `parent_asin, title, store, price,
@@ -74,6 +103,15 @@ average_rating, rating_count, features, description, delivery_days_synthetic`
 
 **reviews.csv** — one row per review: `review_id, parent_asin, rating, text,
 helpful_vote, verified_purchase` (no reviewer ids are kept).
+
+**review_sentences.csv**: one row per aspect-tagged sentence: `sentence_id,
+review_id, parent_asin, rating, verified_purchase, helpful_vote, sentence,
+aspects, vader_compound, sentiment`.
+
+**features.csv**: products.csv plus `wattage, wattage_source, is_gan,
+cable_included`, for each aspect `<aspect>_positive / _negative / _neutral /
+_mentions / _score`, `bayesian_rating, review_count, verified_review_count,
+product_document`. Empty means "not found", never "no".
 
 > ⚠️ `delivery_days_synthetic` is **randomly generated** (1–7 days, seed 42).
 > The dataset has no delivery data; this column only demonstrates the filter.

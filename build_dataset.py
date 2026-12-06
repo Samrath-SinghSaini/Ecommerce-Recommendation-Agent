@@ -1,5 +1,5 @@
 """
-build_dataset.py - runs the data pipeline (ticket steps 2-7)
+build_dataset.py runs the data pipeline (KAN-4 Phase 1, Steps 2 to 7).
 
 This is the only file you run. It does not contain the logic itself; it
 calls the functions in the `pipeline` package in the right order and saves
@@ -13,19 +13,19 @@ the results.
 Flow:
 
     build_products()
-        products.download_charger_candidates()    Step 2  
+        products.download_charger_candidates()    Step 2
         products.load_candidates()
         products.filter_wall_usbc_chargers()      Step 3
         products.keep_usable_listings()           Step 4
         products.sample_products()                Step 5
         products.add_synthetic_delivery_days()    Step 7
-        -> saves products.csv
+        then saves products.csv
 
     build_reviews()
         reads products.csv to get the product ids
         reviews.collect_reviews()                 Step 6
         reviews.clean_reviews()
-        -> saves reviews.csv
+        then saves reviews.csv
 
 """
 
@@ -38,7 +38,7 @@ from pipeline import products, reviews
 
 
 def build_products():
-    """ Produces data/processed/products.csv."""
+    """Build data/processed/products.csv (Steps 2, 3, 4, 5 and 7)."""
     print("\n=== Building products ===")
 
     # Step 2 is slow (streams ~5 GB), so only do it if we have not already.
@@ -51,20 +51,20 @@ def build_products():
         products.download_charger_candidates()
 
     # Each line below passes its result to the next function.
-    candidates = products.load_candidates()
-    chargers = products.filter_wall_usbc_chargers(candidates)
-    usable = products.keep_usable_listings(chargers)
-    sample = products.sample_products(usable)
-    sample = products.add_synthetic_delivery_days(sample)
+    candidate_products = products.load_candidates()
+    wall_chargers = products.filter_wall_usbc_chargers(candidate_products)
+    usable_table = products.keep_usable_listings(wall_chargers)
+    sampled_table = products.sample_products(usable_table)
+    sampled_table = products.add_synthetic_delivery_days(sampled_table)
 
+    # Save the final product table.
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    sample.to_csv(config.PRODUCTS_FILE, index=False)
-    print(f"  Saved {len(sample):,} products to {config.PRODUCTS_FILE}")
+    sampled_table.to_csv(config.PRODUCTS_FILE, index=False)
+    print(f"  Saved {len(sampled_table):,} products to {config.PRODUCTS_FILE}")
 
 
 def build_reviews():
-    """ Produces data/processed/reviews.csv from products.csv."""
-
+    """Build data/processed/reviews.csv from products.csv (Step 6)."""
     print("\n=== Building reviews ===")
 
     if not config.PRODUCTS_FILE.exists():
@@ -74,26 +74,28 @@ def build_reviews():
     product_table = pd.read_csv(config.PRODUCTS_FILE)
     product_ids = set(product_table["parent_asin"])
 
-    print(" streaming the Electronics review file (about 23 GB, this takes a while.")
-    collected = reviews.collect_reviews(product_ids)
-    review_table = reviews.clean_reviews(collected)
+    print("  Step 6: streaming the Electronics review file (about 23 GB, this takes a while)...")
+    collected_reviews = reviews.collect_reviews(product_ids)
+    review_table = reviews.clean_reviews(collected_reviews)
+
+    # Save the final review table.
 
     review_table.to_csv(config.REVIEWS_FILE, index=False)
     print(f"  Saved {len(review_table):,} reviews to {config.REVIEWS_FILE}")
 
     # Quick sanity check: products with no reviews at all.
-    missing = product_ids - set(review_table["parent_asin"])
-    if missing:
-        print(f"  Note: {len(missing)} products have no reviews in the file.")
-
+    products_without_reviews = product_ids - set(review_table["parent_asin"])
+    if products_without_reviews:
+        print(f"  Note: {len(products_without_reviews)} products have no reviews in the file.")
 
 
 if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    # Which part to build comes from the command line; the default is everything.
+    requested_part = sys.argv[1] if len(sys.argv) > 1 else "all"
 
-    if what in ("all", "products"):
-        build_products()
-    if what in ("all", "reviews"):
-        build_reviews()
-    if what not in ("all", "products", "reviews"):
+    if requested_part not in ("all", "products", "reviews"):
         sys.exit("Usage: python build_dataset.py [all|products|reviews]")
+    if requested_part in ("all", "products"):
+        build_products()
+    if requested_part in ("all", "reviews"):
+        build_reviews()

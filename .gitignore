@@ -3,7 +3,10 @@ __pycache__/
 *.pyc
 .venv/
 
-# Data files are rebuilt by build_dataset.py, so they are not committed.
-# (Remove the processed/ line if the team decides to share the final CSVs.)
+# The cached "charger" listings (about 260 MB) can be rebuilt by
+# build_dataset.py, so they are not committed.
 data/interim/
-data/processed/
+
+# data/processed/ (products.csv and reviews.csv, about 4 MB) IS committed:
+# rebuilding reviews.csv means streaming 23 GB, and the Streamlit demo needs
+# these files to run on any team member's machine.

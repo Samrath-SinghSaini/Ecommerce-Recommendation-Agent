@@ -23,16 +23,13 @@ def stream_lines(url, max_lines=None, progress_every=1_000_000):
     writes `for line in stream_lines(url): ...` and receives one line per
     loop, while only a small piece of the file is ever held in memory.
 
-    Parameters
-    ----------
-    url : str
-        Web address of the JSONL file.
-    max_lines : int or None
-        Stop after this many lines. Useful for a quick test run.
-        None means read the whole file.
-    progress_every : int
-        Print a progress message every this many lines, so you can see the
-        script is still working during a long run.
+    What each argument means:
+        url             Web address of the JSONL file.
+        max_lines       Stop after this many lines, which is useful for a
+                        quick test run. None means read the whole file.
+        progress_every  Print a progress message every this many lines, so
+                        you can see the script is still working during a
+                        long run.
     """
     # stream=True tells requests NOT to download the whole file at once.
     # timeout=60 stops the script if the server goes silent for 60 seconds.

@@ -18,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "data"
 INTERIM_DIR = DATA_DIR / "interim"        # in-between files (can be rebuilt)
 PROCESSED_DIR = DATA_DIR / "processed"    # final cleaned files
-REPORTS_DIR = PROJECT_ROOT / "reports"    # things humans look at
+REPORTS_DIR = PROJECT_ROOT / "reports"        # samples for humans to check
 
 # Output files
 CANDIDATES_FILE = INTERIM_DIR / "charger_candidates.jsonl"  # every "charger" listing
@@ -103,3 +103,97 @@ SAMPLE_SIZE = 400     # ticket asks for 300-500 products
 # Step 7: synthetic delivery time (NOT real data - for the filter demo only)
 DELIVERY_MIN_DAYS = 1
 DELIVERY_MAX_DAYS = 7
+
+
+# Phase 2 settings: feature extraction and review mining (KAN-4 Steps 8 to 15)
+
+# Phase 2 output files
+REVIEW_SENTENCES_FILE = PROCESSED_DIR / "review_sentences.csv"   # tagged sentences + sentiment
+FEATURES_FILE = PROCESSED_DIR / "features.csv"                   # one row per product
+ATTRIBUTE_COVERAGE_FILE = REPORTS_DIR / "attribute_coverage.csv"
+SPOT_CHECK_FILE = REPORTS_DIR / "filter_spot_check.csv"
+SENTIMENT_CHECK_FILE = REPORTS_DIR / "sentiment_weak_label_check.txt"
+SENTIMENT_DISAGREEMENTS_FILE = REPORTS_DIR / "sentiment_disagreements_sample.csv"
+ASPECT_SUMMARY_FILE = REPORTS_DIR / "aspect_summary.csv"
+
+# Step 8: wattage extraction
+# Wattages outside this range are treated as mistakes (for example a model
+# number such as "1000W" in a product code), so they are ignored.
+MIN_PLAUSIBLE_WATTS = 5
+MAX_PLAUSIBLE_WATTS = 300
+
+# Step 9: how many sampled titles the optional filter spot check shows.
+SPOT_CHECK_SIZE = 20
+
+# Step 10: aspect keyword lists
+# A review sentence is tagged with an aspect when it matches any of the
+# aspect's regular expressions (on the lower-cased sentence). One sentence
+# can carry several aspects. To move the project to another product
+# category, these lists (and the Step 3 filter rules) are what you change.
+ASPECT_KEYWORDS = {
+    "speed": [
+        r"\bfast\w*", r"\bquick\w*", r"\brapid\w*", r"\bspeed\w*", r"\bslow\w*",
+        r"\bfull charge\b", r"\bcharges? (?:in|within)\b", r"\bhours?\b", r"\bminutes?\b",
+    ],
+    "heat_safety": [
+        r"\bhot\b", r"\bheat\w*", r"\bwarm\w*", r"\boverheat\w*", r"\bburn\w*",
+        r"\bmelt\w*", r"\bsmell\w*", r"\bfire\b", r"\bspark\w*", r"\bsmok\w*",
+        r"\bsafe\b", r"\bsafety\b", r"\bcool\b",
+    ],
+    "durability_build": [
+        r"\bbroke\b", r"\bbroken\b", r"\bstopped working\b", r"\bquit working\b",
+        r"\bdied\b", r"\bdead\b", r"\bfailed\b", r"\bfell apart\b", r"\blasted\b",
+        r"\bdurab\w*", r"\bsturdy\b", r"\bflimsy\b", r"\bbuild quality\b",
+        r"\bwell made\b", r"\bcheaply made\b", r"\bloose\b",
+    ],
+    "size": [
+        r"\bsmall\w*", r"\bcompact\b", r"\btiny\b", r"\bsize\b", r"\bbulky\b",
+        r"\bbig\b", r"\blarge\b", r"\bportable\b", r"\btravel\w*",
+        r"\blightweight\b", r"\bheavy\b", r"\bfold\w*",
+    ],
+    "compatibility": [
+        r"\bcompatib\w*", r"\bworks? with\b", r"\bworked with\b", r"\bfits?\b",
+        r"\brecogni[sz]\w*", r"\blaptops?\b", r"\bmacbook\w*", r"\biphones?\b",
+        r"\bipads?\b", r"\bsamsung\b", r"\bpixel\b", r"\bchromebooks?\b",
+        r"\bnintendo\b", r"\bswitch\b",
+    ],
+}
+
+# Step 11: VADER sentiment
+# VADER calls a sentence positive when its compound score is at least
+# +0.05, negative at -0.05 or below, and neutral in between.
+VADER_POSITIVE_THRESHOLD = 0.05
+VADER_NEGATIVE_THRESHOLD = -0.05
+
+# Charger-specific words added to (or changed in) VADER's lexicon.
+# VADER scores each word from -4 (very negative) to +4 (very positive).
+# Before our changes VADER did not know "hot", "slow", "overheats" and so on,
+# and it scored "warm" as POSITIVE (+0.9), which is wrong for a charger.
+VADER_LEXICON_ADDITIONS = {
+    "hot": -1.5, "warm": -0.5, "overheat": -2.5, "overheats": -2.5,
+    "overheated": -2.5, "overheating": -2.5, "melted": -3.0, "melting": -3.0,
+    "sparked": -2.5, "sparks": -2.0, "sparking": -2.5, "fried": -2.5,
+    "burnt": -2.5, "smoking": -2.5,
+    "slow": -1.5, "slowly": -1.0, "sluggish": -1.5,
+    "fast": 1.5, "faster": 1.5, "quick": 1.0, "quickly": 1.0, "rapid": 1.0,
+    "flimsy": -1.5, "sturdy": 1.5, "compact": 1.0, "bulky": -1.0,
+}
+
+# Step 12: star ratings used as weak sentiment labels.
+# 3-star reviews are mixed, so their sentences are left out of the check.
+POSITIVE_STAR_RATINGS = [4, 5]
+NEGATIVE_STAR_RATINGS = [1, 2]
+DISAGREEMENT_SAMPLE_SIZE = 30
+
+# Step 13: aspect score smoothing.
+# A product's aspect score is pulled toward the average of all products as if
+# it had this many extra opinions at the average rate. With few mentions the
+# average dominates; with many, the product's own reviews dominate.
+ASPECT_PRIOR_STRENGTH = 5
+
+# Step 14: Bayesian rating smoothing.
+# Every product is treated as if it had this many extra ratings at the
+# average rating of all products. Our minimum is 20 ratings and the median
+# is 92, so 50 pulls thin listings down noticeably without flattening
+# well-reviewed ones.
+RATING_PRIOR_STRENGTH = 50
