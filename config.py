@@ -179,6 +179,9 @@ VADER_LEXICON_ADDITIONS = {
     "slow": -1.5, "slowly": -1.0, "sluggish": -1.5,
     "fast": 1.5, "faster": 1.5, "quick": 1.0, "quickly": 1.0, "rapid": 1.0,
     "flimsy": -1.5, "sturdy": 1.5, "compact": 1.0, "bulky": -1.0,
+    # VADER scores "charges" (-1.1) and "charged" (-0.8) as negative, as in
+    # criminal charges. For a charger they are neutral, so we reset them to 0.
+    "charges": 0.0, "charged": 0.0,
 }
 
 # Star ratings used as weak sentiment labels.

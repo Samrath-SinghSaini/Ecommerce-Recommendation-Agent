@@ -4,33 +4,35 @@ AII501 Artificial Intelligence, Fall 2026 · Team: Krish Nileshbhai Falakiya, Sa
 
 ## Overview
 
-Online stores list hundreds of near-identical USB-C chargers, and sorting by
-star rating barely separates them: half of the chargers in our sample sit
-between 4.2 and 4.5 stars, and a product with 4.9 stars from 20 ratings outranks one with 4.6 from 3,000. What
-actually differs between chargers (does it run hot, does it last, does it
-really charge a laptop, is it small enough to travel with) is buried in
-thousands of review sentences. This project is a recommendation agent that
-reads those reviews for you. A shopper states a budget, a minimum wattage, a
-delivery time, how much they care about speed, heat, durability, size and
-compatibility, and a sentence describing their need. The agent removes every
-product that breaks a hard constraint, scores the rest with a weighted utility
-function built from review sentiment, a rating adjusted for how many ratings
-a product has, price, wattage and how well the listing matches the shopper's
-words, and returns the top 5 to 10 chargers, each with a plain-language reason
-and a quote from a real verified review. It runs on 400 chargers and 20,220
-reviews from a public Amazon dataset, and a Streamlit app shows the agent's
-picks next to a plain "sort by stars" list so the difference is visible.
+Shopping for a USB-C charger means choosing between hundreds of near-identical
+listings, and star ratings barely separate them. This project is an AI agent
+that picks chargers for you based on what their reviews actually say.
+
+You give it your budget, the wattage you need, how fast you need it delivered,
+what matters most to you (charging speed, heat, durability, size,
+compatibility) and a short description of your need. The agent then:
+
+1. **Removes** every charger that breaks one of your hard limits.
+2. **Scores** the rest using review sentiment, a rating adjusted for how many
+   people rated the product, price, wattage, and how well the listing matches
+   your description.
+3. **Returns** the top 5 to 10, each with plain-language reasons and a quote
+   from a real verified review.
+
+It runs on 400 chargers and 20,220 reviews from a public Amazon dataset. A
+Streamlit app shows the agent's picks next to a plain "sort by stars" list so
+you can see the difference.
 
 ### Example
 
 Request: budget $50, at least 65 W, size and compatibility matter most,
 "one compact charger for my MacBook and my phone when I travel".
 
-> **#1 · Mac Book Pro Charger, 118W USB C Fast Charger Power Adapter** ($37.99 · 118W · 4.7★ from 2,102 ratings)
-> - 85% of 75 size and portability opinions are positive (typical charger: 79%).
-> - 82% of 233 compatibility opinions are positive (typical charger: 68%).
-> - Rated 4.7 stars from 2,102 ratings.
-> - *"The item feels heavy duty and the shell is definitely thick and solid plastic."* (verified review)
+> **#1 · Samsung Laptop Charger, USB C Laptop Charger 65W** ($18.99 · 65W · 4.5★ from 440 ratings)
+> - 92% of 13 compatibility opinions are positive (typical charger: 71%).
+> - 100% of 11 charging speed opinions are positive (typical charger: 87%).
+> - Rated 4.5 stars from 440 ratings.
+> - *"...the actual plug is quite large making it a bit bulky for traveling, but overall I am happy with the purchase..."* (verified review)
 
 The "sort by stars" list for the same request starts with a 4.9-star charger
 that has only 37 ratings and 19 written reviews.
@@ -40,7 +42,7 @@ that has only 37 ratings and 19 written reviews.
 | What | Where | Why |
 |---|---|---|
 | **Utility-based agent** | `agent/scoring.py` | Scores each product as a weighted sum of 0 to 1 components; the shopper's priorities set the weights. Every score maps to a reason. |
-| **VADER sentiment** (pretrained, rule-based) | `pipeline/sentiment.py` | Labels each review sentence positive, negative or neutral. 27 charger words were added to its word list ("hot", "overheats", "slow"...), which raised agreement with star ratings from 0.54 to 0.65. |
+| **VADER sentiment** (pretrained, rule-based) | `pipeline/sentiment.py` | Labels each review sentence positive, negative or neutral. 26 charger words were added to its word list ("hot", "overheats", "slow"...) and 2 were made neutral ("charges" and "charged", which VADER reads as criminal charges). This raised agreement with star ratings from 0.54 to 0.66. |
 | **Aspect tagging** (keyword lists) | `pipeline/sentences.py` | Finds which sentences talk about speed, heat/safety, durability, size or compatibility. Sentences are split with NLTK. |
 | **TF-IDF and cosine similarity** (scikit-learn) | `agent/need_match.py` | Matches the shopper's free-text need with each product's listing text. |
 | **Bayesian smoothing** | `pipeline/features.py` | Pulls ratings and aspect scores of products with little evidence toward the average, so a handful of reviews cannot win. |
@@ -56,72 +58,100 @@ that has only 37 ratings and 19 written reviews.
 - **No internet needed to run the demo.** The processed data is in the repository.
 - Internet is only needed to rebuild the data from scratch, which streams about 28 GB from Hugging Face. The first `build_features.py` run also downloads NLTK's small sentence-splitter model.
 
-## Quick start: run the demo
+## Running the project
+
+### 1. Set up
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate              # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
+```
+
+### 2. Start the app
+
+```bash
 streamlit run app.py                # opens http://localhost:8501 in the browser
 ```
 
-## Demonstrating it to an audience
+The app loads in about 3 seconds and answers each request in well under a second.
 
-Yes, the project is built to be shown live. You enter a list of requirements
-and get back a ranked list of products with reasons, in well under a second.
+### 3. Try it with a persona
 
-1. Start the app with `streamlit run app.py` before the talk (loading takes about 3 seconds).
-2. In the sidebar, pick a persona, e.g. **Laptop traveller**. Every input fills in.
-3. Walk through the page from top to bottom:
-   - **Hard filters**: how many products each constraint removed.
-   - **Agent's picks**: the reasons, cautions and review quote on each card.
-   - **Sorted by star rating**: the same products ranked by stars; point out the low rating counts.
-   - The comparison figures at the top: mean price, median ratings, overlap between the two lists.
-4. Change one thing live, e.g. move "Heat and safety" to 5, or type a new need such as "charger for my Nintendo Switch", and the list re-ranks.
-5. Show the edge case: set the budget to $5. The app explains that no product qualifies and which constraint to relax.
+A persona is a ready-made shopper. Picking one fills in every input for you.
+
+1. In the sidebar, open **Start from a persona** and pick one, e.g. **Laptop traveller**.
+2. Read the page from top to bottom:
+   - **Hard filters**: how many chargers each of your limits removed.
+   - **Agent's picks**: each card shows the reasons, any cautions, and a quote from a verified review.
+   - **Sorted by star rating**: the same chargers ranked by stars only. Note how few ratings the top products have.
+   - The figures at the top compare the two lists: mean price, median number of ratings, and how many products both lists share.
+3. Change one input and watch the list re-rank, e.g. move "Heat and safety" to 5,
+   or type a new need such as "charger for my Nintendo Switch".
+4. Try an impossible request: set the budget to $5. The app explains that no
+   charger qualifies and which limit to relax.
+5. Pick **Custom (set your own)** to keep the current inputs and change them freely.
 
 The six personas are Laptop traveller, Safety-first parent, Student on $15,
 Fast-charging Android user, Office laptop replacement, and Needs it in 2 days.
 
-## Rebuilding everything from scratch (optional)
-
-The demo does not need this; the outputs are already committed.
+### 4. Run the tests
 
 ```bash
-python build_dataset.py products    # stream ~5 GB of product data, filter, sample 400 chargers
-python build_dataset.py reviews     # stream ~23 GB of reviews once (slow: can take hours)
-python build_features.py            # review mining, about 10 seconds
-python run_evaluation.py            # persona comparison, writes reports/persona_comparison.md
-python -m pytest                    # 44 tests
+python -m pytest                    # 44 tests, a few seconds
 ```
 
-After the first product run, the charger listings are cached in
+### 5. Rebuild the results (optional)
+
+The processed data is already in the repository, so steps 1 to 4 need no
+internet. To redo the analysis from the committed data:
+
+```bash
+python build_features.py            # re-reads the reviews and rebuilds features.csv, about 10 seconds
+python run_evaluation.py            # reruns the persona comparison, writes reports/persona_comparison.md
+```
+
+### 6. Rebuild the dataset from scratch (optional, slow)
+
+This downloads about 28 GB from Hugging Face line by line and keeps only the
+chargers. Nothing large is stored on disk.
+
+```bash
+python build_dataset.py products    # reads 1.6M products (~5 GB), keeps wall USB-C chargers, samples 400
+python build_dataset.py reviews     # reads 43.9M reviews (~23 GB) once; can take hours
+python build_features.py            # then rebuild the analysis as in step 5
+python run_evaluation.py
+```
+
+After the first `products` run, the charger listings are cached in
 `data/interim/`, so changing a filter rule in `config.py` and re-running
 `products` takes seconds. Every random step uses the fixed seed 42, so the
 same 400 products come out every time.
 
 ## How it works
 
-The work is split into a stage that runs once (offline) and a stage that
-answers each request (online).
+The work is split into two stages.
 
-```
-OFFLINE (run once)                                    ONLINE (every request)
+### Offline stage: run once to prepare the data
 
-Amazon Reviews 2023, streamed                         Shopper input (sidebar)
- -> keep wall USB-C chargers with a price               -> hard filter: budget, delivery, watts
-    and at least 20 ratings, sample 400                 -> utility score: weighted sum of
- -> collect their reviews (20,220)                         rating, price, wattage, need match
- -> wattage and GaN from the listing text                  and five aspect scores
- -> split into sentences, tag aspects, VADER            -> top 5-10, plus the star-sort list
- -> smoothed aspect scores, Bayesian rating             -> reasons, cautions, review quote
- -> features.csv (one row per product)                  -> Streamlit app
-```
+| Step | What happens | Output |
+|---|---|---|
+| 1. Collect | Stream the Amazon Reviews 2023 Electronics files and keep wall USB-C chargers that have a price and at least 20 ratings. Sample 400. Reviewer IDs are never stored. | `products.csv`, `reviews.csv` |
+| 2. Read the listings | Find each charger's wattage and whether it is GaN from its title and features. | wattage and GaN columns |
+| 3. Read the reviews | Split every review into sentences and tag the ones that talk about speed, heat and safety, durability, size or compatibility. | `review_sentences.csv` |
+| 4. Judge each sentence | VADER labels each tagged sentence positive, negative or neutral. | sentiment column |
+| 5. Score each product | For every aspect, count the opinions from verified buyers and turn them into a score that is pulled toward the average when there are few opinions. Do the same for the star rating. | `features.csv`, one row per product |
 
-1. **Data**: the product and review files are read line by line over HTTPS, and only matching rows are kept. Reviewer IDs are never stored.
-2. **Review mining**: each review is split into sentences. Sentences that mention an aspect are tagged and scored by VADER. For each product and aspect, the share of positive opinions from verified-purchase reviews is smoothed toward the average.
-3. **Agent**: for every request the hard filter runs first. Then each product gets a 0 to 1 value for each component, and those are combined with the shopper's weights. The largest contributions become the reasons in the explanation.
-4. **Evaluation**: six personas are run through the agent and the star-sort baseline, and the two lists are compared.
+### Online stage: runs for every shopper request
+
+| Step | What happens |
+|---|---|
+| 1. Shopper input | Budget, minimum wattage, delivery time, priorities from 0 to 5, and a short description. |
+| 2. Hard filter | Plain rules remove every charger over budget, too slow to arrive or below the wattage. |
+| 3. Need match | TF-IDF compares the shopper's description with each listing's text. |
+| 4. Utility score | Each remaining charger gets a 0 to 1 value for rating, price, wattage, need match and the five aspects. The shopper's priorities set the weights. |
+| 5. Rank | The top 5 to 10 by utility, plus the same chargers sorted by stars for comparison. |
+| 6. Explain | The biggest score contributions become the reasons. Weak aspects become cautions, and a verified review sentence is quoted as evidence. |
 
 ## Project structure
 
@@ -186,8 +216,8 @@ Empty values mean "not found in the listing", never "no".
 | With a price and at least 20 ratings, then sampled | 1,258, then 400 |
 | Wattage found / GaN mentioned | 93% / 6% of products |
 | Review sentences, then mentioning an aspect | 51,608, then 17,198 |
-| VADER vs star ratings | accuracy 0.649, macro-F1 0.693 (0.543 and 0.617 without the charger words) |
-| Persona comparison | The agent's top 5 has the higher priority-aspect score for 6 of 6 personas, and all picks respect the hard filters. This is expected, because the agent optimises that score. The fairer view: the agent's picks have 4 to 79 review opinions per product behind them; the star-sort picks have 0.4 to 4. Details in `reports/persona_comparison.md`. |
+| VADER vs star ratings | accuracy 0.661, macro-F1 0.707 (0.543 and 0.617 without the word-list changes) |
+| Persona comparison | The agent's top 5 has the higher priority-aspect score for 6 of 6 personas, and all picks respect the hard filters. This is expected, because the agent optimises that score. The fairer view: the agent's picks have 3 to 79 review opinions per product behind them; the star-sort picks have 0.4 to 4. Details in `reports/persona_comparison.md`. |
 
 ## Limitations
 

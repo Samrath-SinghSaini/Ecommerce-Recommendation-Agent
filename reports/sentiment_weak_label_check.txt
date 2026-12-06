@@ -5,17 +5,17 @@ Weak label: 4-5 star review = positive, 1-2 star review = negative.
 Sentences checked: 16,398 {'positive': 11839, 'negative': 4559}
 
 All checked sentences (VADER neutral counts as a miss)
-  accuracy  0.649
-  macro-F1  0.693
+  accuracy  0.661
+  macro-F1  0.707
 
-Opinion sentences only (13,023 where VADER is not neutral)
-  accuracy  0.817
-  macro-F1  0.783
+Opinion sentences only (12,962 where VADER is not neutral)
+  accuracy  0.836
+  macro-F1  0.801
 
 Confusion matrix
                     VADER says positive  VADER says negative  VADER says neutral
-stars say positive                 7897                 1557                2385
-stars say negative                  828                 2741                 990
+stars say positive                 8127                 1300                2412
+stars say negative                  831                 2704                1024
 
 Caution: star ratings describe the whole review, not the sentence, so
 these numbers are a sanity check, not a true accuracy measurement.

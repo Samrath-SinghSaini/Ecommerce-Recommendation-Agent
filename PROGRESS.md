@@ -155,22 +155,22 @@ Run with `python build_features.py` (about 10 seconds). Code: `pipeline/attribut
 - Sentences per aspect: compatibility 6,630, speed 5,495, durability/build 4,101, size 2,329, heat/safety 1,142. File: `reports/aspect_summary.csv`.
 
 ### Step 11. VADER sentiment — ✅ Done
-- Labels with ±0.05: 8,985 positive, 4,651 negative, 3,562 neutral.
-- 27 charger words added to the lexicon (`config.VADER_LEXICON_ADDITIONS`): VADER did not know "hot", "slow", "overheats", "flimsy" and others, and scored "warm" as positive.
+- Labels with ±0.05: 9,226 positive, 4,347 negative, 3,625 neutral.
+- 28 lexicon changes (`config.VADER_LEXICON_ADDITIONS`): 26 charger words added or re-scored (VADER did not know "hot", "slow", "overheats", "flimsy" and others, and scored "warm" as positive), and "charges" / "charged" set to neutral, because VADER scores them as negative (criminal charges) and about 22% of tagged sentences contain a "charge" word.
 - Curly apostrophes are straightened before scoring, so VADER recognises negations such as "doesn’t overheat".
 
 ### Step 12. Weak-label check — ✅ Done
 | | Accuracy | Macro-F1 |
 |---|---|---|
-| All checked sentences (neutral counts as a miss) | 0.649 | 0.693 |
-| Sentences VADER does not call neutral | 0.817 | 0.783 |
-| Plain VADER, no charger words (all sentences) | 0.543 | 0.617 |
+| All checked sentences (neutral counts as a miss) | 0.661 | 0.707 |
+| Sentences VADER does not call neutral | 0.836 | 0.801 |
+| Plain VADER, no lexicon changes (all sentences) | 0.543 | 0.617 |
 
-On heat sentences alone the charger words raise accuracy from 0.47 to 0.63. Files: `reports/sentiment_weak_label_check.txt` and `reports/sentiment_disagreements_sample.csv` (30 examples for the error discussion).
+On heat sentences alone the lexicon changes raise accuracy from 0.47 to 0.64. Files: `reports/sentiment_weak_label_check.txt` and `reports/sentiment_disagreements_sample.csv` (30 examples for the error discussion).
 
 ### Step 13. Aspect scores — ✅ Done
 - Verified-purchase sentences only. Score = (positive + 5 × average share) / (positive + negative + 5); raw positive, negative, neutral and mention counts are kept for the explanations.
-- Average positive share: speed 0.84, size 0.79, compatibility 0.68, heat/safety 0.39, durability 0.32. Heat and durability are low because people mostly mention them when something goes wrong. Scores are therefore only meaningful relative to other products, which is how the agent uses them.
+- Average positive share: speed 0.87, size 0.79, compatibility 0.71, heat/safety 0.39, durability 0.32. Heat and durability are low because people mostly mention them when something goes wrong. Scores are therefore only meaningful relative to other products, which is how the agent uses them.
 
 ### Step 14. Bayesian rating — ✅ Done
 - Prior of 50 ratings at the overall average (4.43). Range 3.74 to 4.69.
@@ -209,7 +209,7 @@ Run with `streamlit run app.py`. Code: the `agent/` package and `app.py`. Tests:
 - Early observation: with a $30 budget and default priorities, the two top-5 lists share no product; the baseline's picks have few ratings (4.9★ from 37 ratings tops several lists).
 
 ### Step 22. Explanations — ✅ Done
-- Up to 3 reasons from the largest score contributions, each quoting feature-table values. Aspect reasons need at least 5 opinions and show the typical share ("85% of 75 size opinions are positive (typical charger: 79%)"), because heat and durability are mostly mentioned when something goes wrong.
+- Up to 3 reasons from the largest score contributions, each quoting feature-table values. Aspect reasons need at least 5 opinions and show the typical share ("92% of 13 compatibility opinions are positive (typical charger: 71%)"), because heat and durability are mostly mentioned when something goes wrong.
 - Cautions: an aspect the shopper cares about whose negative share is at least 10 points above typical (max 2 per pick), and products with fewer than 10 written reviews.
 - Evidence: the most helpful verified sentence about the pick's strongest aspect that is positive by VADER **and** from a 4–5 star review.
 - **Known issue:** a few evidence sentences are still mixed ("I love the look... BUT it was super hot!"), because VADER scores the whole sentence. Mention as a VADER limitation.
@@ -244,22 +244,22 @@ Same hard filters for both methods; top 5 each. Priority score = mean smoothed a
 
 | Persona | Priority score (agent / sort) | Raw positive share (agent / sort) | Opinions per pick (agent / sort) | Mean price (agent / sort) | Median ratings (agent / sort) | Overlap |
 |---|---|---|---|---|---|---|
-| Laptop traveller | **0.811** / 0.724 | 82% / 50% | 79.2 / 0.4 | $27.58 / $25.32 | 903 / 27 | 0 |
-| Safety-first parent | **0.473** / 0.387 | 57% / 83% | 11.6 / 1.2 | $21.55 / $16.58 | 403 / 68 | 0 |
-| Student on $15 | **0.380** / 0.365 | 56% / 80% | 1.8 / 1.0 | $7.39 / $12.48 | 79 / 56 | 0 |
-| Fast-charging Android user | **0.844** / 0.769 | 91% / 86% | 11.4 / 4.2 | $16.91 / $21.68 | 313 / 37 | 0 |
-| Office laptop replacement | **0.475** / 0.388 | 62% / 83% | 30.0 / 1.2 | $26.58 / $23.04 | 440 / 28 | 0 |
-| Needs it in 2 days | **0.768** / 0.686 | 90% / 79% | 4.0 / 2.8 | $11.35 / $17.08 | 78 / 25 | 1 |
+| Laptop traveller | **0.834** / 0.744 | 84% / 50% | 78.6 / 0.4 | $27.93 / $25.32 | 903 / 27 | 0 |
+| Safety-first parent | **0.505** / 0.401 | 67% / 100% | 9.8 / 1.2 | $20.64 / $16.58 | 403 / 68 | 1 |
+| Student on $15 | **0.451** / 0.388 | 71% / 100% | 2.8 / 1.0 | $8.24 / $12.48 | 75 / 56 | 1 |
+| Fast-charging Android user | **0.878** / 0.802 | 97% / 90% | 12.0 / 4.2 | $14.36 / $21.68 | 113 / 37 | 1 |
+| Office laptop replacement | **0.478** / 0.402 | 63% / 100% | 30.0 / 1.2 | $26.58 / $23.04 | 440 / 28 | 0 |
+| Needs it in 2 days | **0.791** / 0.714 | 90% / 79% | 4.0 / 2.8 | $11.35 / $17.08 | 78 / 25 | 1 |
 
 **Result:** the agent has the higher priority score for 6 of 6 personas, and every pick of both methods respects the hard filters. **This is expected by design**, because the agent ranks with the same aspect scores, so it must not be presented as proof on its own: the raw positive share and the opinions per pick are the fairer view (see below). Full lists: `reports/persona_comparison.md`, `reports/persona_top5_lists.csv`.
 
 **Discussion points for the report:**
-- **Evidence, not just averages.** For the parent, student and office personas, the rating-sort list has a *higher raw* positive share (about 80%), but on about 1 opinion per product; the agent's picks have 12 to 30. The smoothed score discounts that thin evidence, which is the reason it exists. The rating-sort lists are led by products with few ratings (median 25–68 vs 78–903 for the agent).
-- **Student: marginal win (0.380 vs 0.365).** Price has priority 5, so the agent mostly picks the cheapest chargers (mean $7.39 vs $12.48), which have very few durability opinions (1.8 per pick). The win comes from price, not durability evidence.
-- **The agent trades some overall rating for fit.** The baseline's mean Bayesian rating is slightly higher for 4 personas (e.g. parent 4.64 vs 4.57). That is the intended trade-off, but it should be stated.
+- **Evidence, not just averages.** For the parent, student and office personas, the rating-sort list has a *higher raw* positive share (100%), but on about 1 opinion per product; the agent's picks have 3 to 30. The smoothed score discounts that thin evidence, which is the reason it exists. The rating-sort lists are led by products with few ratings (median 25 to 68 ratings vs 75 to 903 for the agent).
+- **Student: thin evidence (0.451 vs 0.388).** Price has priority 5, so the agent mostly picks the cheapest chargers (mean $8.24 vs $12.48), which have very few durability opinions (2.8 per pick).
+- **The agent trades some overall rating for fit.** The baseline's mean Bayesian rating is slightly higher for 5 of 6 personas (e.g. parent 4.65 vs 4.59). That is the intended trade-off, but it should be stated.
 - **The measure partly favours the agent,** because the agent optimises the same aspect scores. The project plan already lists this as a consideration; say it explicitly and present the comparison as indicative.
 - **Filter errors show up in both lists** (a cable in the student agent list; a 240 W cable and a travel plug adapter in the student baseline). This links to the Step 9 spot check.
-- The two lists almost never overlap (1 shared product in 30), so the agent changes what the shopper sees.
+- The two lists rarely overlap (4 shared products in 30), so the agent changes what the shopper sees.
 
 **Optional team rating:** dropped in the 2026-12-05 clean-up. The sheet showed star ratings (so it was not blind to the baseline) and nothing turned the ratings into a metric. The report can list blind human rating as future work.
 
@@ -272,6 +272,7 @@ Same hard filters for both methods; top 5 each. Priority score = mean smoothed a
 - Weights: wattage fit switched off when a minimum wattage is set; the equal-weight fallback no longer gives weight to a switched-off need match.
 - Explanations: aspect shares below 50% now read "Fewer … complaints than usual: 40% of 5 opinions are positive, against 32% for the typical charger".
 - Removed the unused `cable_included` attribute; GaN is shown as a tag on result cards.
+- VADER: "charges" and "charged" set to neutral (VADER scored them as criminal charges); accuracy 0.649 to 0.661, macro-F1 0.693 to 0.707. All results in this file were refreshed.
 - Removed `PROGRESS.txt` (outdated copy of this file); `*.pdf` added to `.gitignore` so course documents stay out of the repo.
 
 ---

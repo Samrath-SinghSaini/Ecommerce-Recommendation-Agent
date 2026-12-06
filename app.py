@@ -172,12 +172,14 @@ def show_agent_pick(product, explanation):
     """One result card: key facts, reasons, cautions and an evidence quote."""
     with st.container(border=True):
         st.markdown(f"**#{product['rank']} · {escape_markdown(short_title(product['title']))}**")
+        delivery_days = int(product["delivery_days_synthetic"])
+        delivery_text = f"delivery {delivery_days} day{'s' if delivery_days != 1 else ''} (synthetic)"
         # is_gan is True when the listing mentions GaN, and empty when it does not.
         gan_tag = " · GaN" if product["is_gan"] == True else ""
         st.caption(escape_markdown(
             f"${product['price']:.2f} · {describe_wattage(product['wattage'])}{gan_tag} · "
             f"{product['average_rating']:.1f}★ from {int(product['rating_count']):,} ratings · "
-            f"delivery {int(product['delivery_days_synthetic'])} days (synthetic) · "
+            f"{delivery_text} · "
             f"score {product['utility']:.2f}"))
 
         for reason in explanation.reasons:
